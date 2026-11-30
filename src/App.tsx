@@ -9,6 +9,7 @@ import {
 } from 'react-router-dom'
 import { acceptFriendInvite } from '@/api/friends'
 import { AuthProvider, useAuth } from '@/auth/AuthContext'
+import { takePendingTelegramWidgetUser } from '@/auth/telegramWidgetAuth'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { Layout } from '@/components/Layout'
 import { Loading } from '@/components/Loading'
@@ -52,6 +53,41 @@ function StartParamRedirect() {
       navigate(target, { replace: true })
     }
   }, [session, navigate, location.pathname])
+
+  return null
+}
+
+/**
+ * Telegram Login Widget redirect (`#tgAuthResult`) while already signed in
+ * must link, not sign in — SignInPage is not mounted when a session exists.
+ */
+function PendingTelegramLinkHandler() {
+  const { session, auth } = useAuth()
+  const navigate = useNavigate()
+  const attempted = useRef(false)
+
+  useEffect(() => {
+    if (!session || !auth || attempted.current) return
+    const user = takePendingTelegramWidgetUser()
+    if (!user) return
+    attempted.current = true
+
+    ;(async () => {
+      try {
+        await auth.linkTelegramWidget(user)
+        navigate('/profile', {
+          replace: true,
+          state: { telegramLinked: true },
+        })
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'telegram_link_failed'
+        navigate('/profile', {
+          replace: true,
+          state: { telegramLinkError: msg },
+        })
+      }
+    })()
+  }, [session, auth, navigate])
 
   return null
 }
@@ -108,6 +144,7 @@ function ProtectedRoutes() {
   return (
     <>
       <StartParamRedirect />
+      <PendingTelegramLinkHandler />
       <FriendInviteHandler />
       <Routes>
         <Route element={<Layout />}>

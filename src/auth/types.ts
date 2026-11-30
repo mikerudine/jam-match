@@ -47,5 +47,7 @@ export interface AuthAdapter {
   signInWithOAuth(provider: OAuthProvider, redirectTo: string): Promise<void>
   /** Link Google/Apple to the current user (browser redirect). */
   linkOAuthIdentity(provider: OAuthProvider, redirectTo: string): Promise<void>
+  /** Provider ids already bound to the current user (`google`, `email`, …). */
+  listLinkedProviders(): Promise<string[]>
   signOut(): Promise<void>
 }

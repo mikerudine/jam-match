@@ -202,11 +202,21 @@ export function createSupabaseAuthAdapter(): AuthAdapter {
     },
 
     async linkOAuthIdentity(provider: OAuthProvider, redirectTo: string) {
-      const { error } = await supabase.auth.linkIdentity({
+      const { data, error } = await supabase.auth.linkIdentity({
         provider,
-        options: { redirectTo, skipBrowserRedirect: false },
+        options: { redirectTo, skipBrowserRedirect: true },
       })
       if (error) throw error
+      if (!data?.url) {
+        throw new Error('oauth_link_url_missing')
+      }
+      window.location.assign(data.url)
+    },
+
+    async listLinkedProviders(): Promise<string[]> {
+      const { data, error } = await supabase.auth.getUserIdentities()
+      if (error) throw error
+      return (data?.identities ?? []).map((i) => i.provider)
     },
 
     async signOut() {

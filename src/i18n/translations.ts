@@ -49,6 +49,8 @@ const uk = {
       'На проді віджет з’явиться після /setdomain у @BotFather для mikerudine.github.io.',
     telegramLinkFailed: 'Не вдалося підключити Telegram',
     telegramAlreadyLinked: 'Цей Telegram уже прив’язано до іншого акаунта.',
+    manualLinkDisabled:
+      'У Supabase вимкнено Manual Linking (Authentication → Providers / Settings). Увімкніть і спробуйте знову.',
     devEmail: 'Dev: email (seed)',
     profileSyncFailed:
       'Не вдалося створити профіль після входу. Без нього джеми не працюють.',
@@ -64,6 +66,10 @@ const uk = {
       'Щоб отримувати сповіщення в боті й підтягнути @username.',
     telegramConnected: 'Telegram підключено',
     linkGoogle: 'Прив’язати Google',
+    googleConnected: 'Google підключено',
+    linkedAccounts: 'Акаунти для входу',
+    linkedAccountsHint:
+      'Прив’яжіть Google або Telegram до поточного профілю — без другого акаунта.',
     instruments: 'Інструменти / ролі',
     genres: 'Жанри',
     level: 'Рівень',
@@ -404,6 +410,8 @@ const en = {
       'On production the widget appears after BotFather /setdomain for mikerudine.github.io.',
     telegramLinkFailed: 'Could not link Telegram',
     telegramAlreadyLinked: 'This Telegram account is already linked elsewhere.',
+    manualLinkDisabled:
+      'Manual Linking is off in Supabase (Authentication settings). Enable it and try again.',
     devEmail: 'Dev: email (seed)',
     profileSyncFailed:
       'Could not create your profile after sign-in. Jams will not work without it.',
@@ -418,6 +426,10 @@ const en = {
     telegramConnectHint: 'Get bot notifies and pull in your @username.',
     telegramConnected: 'Telegram connected',
     linkGoogle: 'Link Google',
+    googleConnected: 'Google connected',
+    linkedAccounts: 'Sign-in accounts',
+    linkedAccountsHint:
+      'Link Google or Telegram to this profile — no second account.',
     instruments: 'Instruments / roles',
     genres: 'Genres',
     level: 'Level',
