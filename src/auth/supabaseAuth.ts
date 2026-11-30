@@ -5,6 +5,7 @@ import { getSupabase } from '@/lib/supabase'
 import type {
   AuthAdapter,
   AuthSession,
+  OAuthProvider,
   TelegramWidgetUser,
 } from './types'
 
@@ -20,9 +21,10 @@ function mapSession(session: Session | null): AuthSession | null {
 }
 
 interface TelegramAuthResponse {
-  token_hash: string
-  email: string
-  user_id: string
+  token_hash?: string
+  email?: string
+  user_id?: string
+  ok?: boolean
   error?: string
   telegram?: {
     id: number
@@ -33,15 +35,29 @@ interface TelegramAuthResponse {
   }
 }
 
-async function exchangeTelegramAuth(body: Record<string, unknown>): Promise<void> {
-  const supabase = getSupabase()
+function displayFromTelegram(
+  tg: TelegramAuthResponse['telegram'] | undefined,
+): string | null {
+  if (!tg) return null
+  return (
+    [tg.first_name, tg.last_name].filter(Boolean).join(' ').trim() ||
+    tg.username ||
+    null
+  )
+}
+
+async function exchangeTelegramAuth(
+  body: Record<string, unknown>,
+  options: { accessToken?: string } = {},
+): Promise<TelegramAuthResponse> {
   const url = `${supabaseConfig.url.replace(/\/$/, '')}/functions/v1/telegram-auth`
+  const bearer = options.accessToken ?? supabaseConfig.anonKey
 
   const res = await fetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${supabaseConfig.anonKey}`,
+      Authorization: `Bearer ${bearer}`,
       apikey: supabaseConfig.anonKey,
     },
     body: JSON.stringify(body),
@@ -54,10 +70,19 @@ async function exchangeTelegramAuth(body: Record<string, unknown>): Promise<void
     throw new Error(`telegram-auth: HTTP ${res.status}`)
   }
 
-  if (!res.ok || !payload.token_hash) {
+  if (!res.ok) {
     throw new Error(payload.error ?? `telegram-auth: HTTP ${res.status}`)
   }
 
+  return payload
+}
+
+async function completeTelegramSignIn(payload: TelegramAuthResponse): Promise<void> {
+  if (!payload.token_hash) {
+    throw new Error(payload.error ?? 'telegram-auth: missing token')
+  }
+
+  const supabase = getSupabase()
   const { error } = await supabase.auth.verifyOtp({
     token_hash: payload.token_hash,
     type: 'email',
@@ -65,19 +90,40 @@ async function exchangeTelegramAuth(body: Record<string, unknown>): Promise<void
   if (error) throw error
 
   const tg = payload.telegram
-  const display =
-    [tg?.first_name, tg?.last_name].filter(Boolean).join(' ').trim() ||
-    tg?.username ||
-    null
-
   await ensureProfile({
-    display_name: display,
+    display_name: displayFromTelegram(tg),
     telegram_id: tg?.id ?? null,
     telegram_username: tg?.username ?? null,
     telegram_first_name: tg?.first_name ?? null,
     telegram_last_name: tg?.last_name ?? null,
     telegram_photo_url: tg?.photo_url ?? null,
   })
+}
+
+async function completeTelegramLink(payload: TelegramAuthResponse): Promise<void> {
+  const tg = payload.telegram
+  if (!tg?.id) {
+    throw new Error(payload.error ?? 'telegram-auth: link missing telegram')
+  }
+  await ensureProfile({
+    display_name: displayFromTelegram(tg),
+    telegram_id: tg.id,
+    telegram_username: tg.username ?? null,
+    telegram_first_name: tg.first_name ?? null,
+    telegram_last_name: tg.last_name ?? null,
+    telegram_photo_url: tg.photo_url ?? null,
+  })
+}
+
+function oauthDisplayName(user: {
+  user_metadata?: Record<string, unknown>
+}): string | null {
+  const meta = user.user_metadata ?? {}
+  for (const key of ['display_name', 'full_name', 'name']) {
+    const v = meta[key]
+    if (typeof v === 'string' && v.trim()) return v.trim()
+  }
+  return null
 }
 
 export function createSupabaseAuthAdapter(): AuthAdapter {
@@ -98,11 +144,29 @@ export function createSupabaseAuthAdapter(): AuthAdapter {
     },
 
     async signInWithTelegramWidget(user: TelegramWidgetUser) {
-      await exchangeTelegramAuth({ mode: 'widget', user })
+      const payload = await exchangeTelegramAuth({ mode: 'widget', user })
+      await completeTelegramSignIn(payload)
     },
 
     async signInWithTelegramInitData(initData: string) {
-      await exchangeTelegramAuth({ mode: 'webapp', initData })
+      const payload = await exchangeTelegramAuth({ mode: 'webapp', initData })
+      await completeTelegramSignIn(payload)
+    },
+
+    async linkTelegramWidget(user: TelegramWidgetUser) {
+      const {
+        data: { session },
+        error: sessionErr,
+      } = await supabase.auth.getSession()
+      if (sessionErr) throw sessionErr
+      if (!session?.access_token) {
+        throw new Error('not_authenticated')
+      }
+      const payload = await exchangeTelegramAuth(
+        { mode: 'link', user },
+        { accessToken: session.access_token },
+      )
+      await completeTelegramLink(payload)
     },
 
     async signInWithMagicLink(email, redirectTo) {
@@ -111,14 +175,38 @@ export function createSupabaseAuthAdapter(): AuthAdapter {
         options: { emailRedirectTo: redirectTo },
       })
       if (error) throw error
-      // Session appears after the user opens the link; AuthContext calls
-      // ensureProfile on SIGNED_IN / initial session.
     },
 
     async signInWithPassword(email, password) {
       const { error } = await supabase.auth.signInWithPassword({ email, password })
       if (error) throw error
       await ensureProfile()
+    },
+
+    async signUpWithEmail(email, password) {
+      const { data, error } = await supabase.auth.signUp({ email, password })
+      if (error) throw error
+      if (data.session) {
+        await ensureProfile({
+          display_name: oauthDisplayName(data.user ?? { user_metadata: {} }),
+        })
+      }
+    },
+
+    async signInWithOAuth(provider: OAuthProvider, redirectTo: string) {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: { redirectTo, skipBrowserRedirect: false },
+      })
+      if (error) throw error
+    },
+
+    async linkOAuthIdentity(provider: OAuthProvider, redirectTo: string) {
+      const { error } = await supabase.auth.linkIdentity({
+        provider,
+        options: { redirectTo, skipBrowserRedirect: false },
+      })
+      if (error) throw error
     },
 
     async signOut() {

@@ -4,10 +4,17 @@ import { listFriends, removeFriend } from '@/api/friends'
 import { listMyJams } from '@/api/jams'
 import { upsertProfile, fetchProfile } from '@/api/profile'
 import { useAuth } from '@/auth/AuthContext'
+import type { TelegramWidgetUser } from '@/auth/types'
 import { ChipSelect } from '@/components/ChipSelect'
 import { Loading } from '@/components/Loading'
+import { TelegramLoginButton } from '@/components/TelegramLoginButton'
 import { useLocale } from '@/i18n/LocaleContext'
-import { telegramAppName, telegramBotUsername } from '@/lib/config'
+import {
+  authRedirectTo,
+  googleLoginEnabled,
+  telegramAppName,
+  telegramBotUsername,
+} from '@/lib/config'
 import { buildFriendTelegramLink } from '@/lib/telegramDeepLink'
 import { copyTextToClipboard, shareJamLink } from '@/lib/telegramShare'
 import {
@@ -46,6 +53,8 @@ export function ProfilePage() {
   const [friends, setFriends] = useState<Profile[]>([])
   const [friendsBusy, setFriendsBusy] = useState(false)
   const [friendCopied, setFriendCopied] = useState(false)
+  const [linkBusy, setLinkBusy] = useState(false)
+  const [showTgConnect, setShowTgConnect] = useState(false)
   const [archiveJams, setArchiveJams] = useState<
     Array<JamRequest & { seats: JamSeat[] }>
   >([])
@@ -137,6 +146,43 @@ export function ProfilePage() {
       setError(err instanceof Error ? err.message : t.common.error)
     } finally {
       setFriendsBusy(false)
+    }
+  }
+
+  async function onLinkTelegram(user: TelegramWidgetUser) {
+    if (!auth || !session) return
+    setLinkBusy(true)
+    setError(null)
+    try {
+      await auth.linkTelegramWidget(user)
+      const p = await fetchProfile(session.user.id)
+      if (p) applyProfile(p)
+      setShowTgConnect(false)
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : ''
+      if (msg.includes('telegram_already_linked')) {
+        setError(t.auth.telegramAlreadyLinked)
+      } else {
+        setError(
+          msg
+            ? `${t.auth.telegramLinkFailed}: ${msg}`
+            : t.auth.telegramLinkFailed,
+        )
+      }
+    } finally {
+      setLinkBusy(false)
+    }
+  }
+
+  async function onLinkGoogle() {
+    if (!auth) return
+    setLinkBusy(true)
+    setError(null)
+    try {
+      await auth.linkOAuthIdentity('google', authRedirectTo())
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t.common.error)
+      setLinkBusy(false)
     }
   }
 
@@ -292,8 +338,40 @@ export function ProfilePage() {
           readOnly={telegramLinked}
           title={telegramLinked ? t.profile.telegramFromAuth : undefined}
         />
-        {telegramLinked && (
-          <p className="mt-1 text-xs text-mute">{t.profile.telegramFromAuth}</p>
+        {telegramLinked ? (
+          <p className="mt-1 text-xs text-teal">{t.profile.telegramConnected}</p>
+        ) : (
+          <div className="mt-2 space-y-2">
+            <p className="text-xs text-mute">{t.profile.telegramConnectHint}</p>
+            {!showTgConnect ? (
+              <button
+                type="button"
+                disabled={linkBusy}
+                onClick={() => setShowTgConnect(true)}
+                className="rounded-xl border border-line px-3 py-2 text-sm text-cream disabled:opacity-60"
+              >
+                {t.profile.telegramConnect}
+              </button>
+            ) : (
+              <div
+                className={
+                  linkBusy ? 'pointer-events-none opacity-60' : undefined
+                }
+              >
+                <TelegramLoginButton onAuth={onLinkTelegram} lang={locale} />
+              </div>
+            )}
+          </div>
+        )}
+        {googleLoginEnabled && (
+          <button
+            type="button"
+            disabled={linkBusy}
+            onClick={() => void onLinkGoogle()}
+            className="mt-3 rounded-xl border border-line px-3 py-2 text-sm text-mute disabled:opacity-60"
+          >
+            {t.profile.linkGoogle}
+          </button>
         )}
       </Field>
 

@@ -6,8 +6,12 @@ interface ImportMetaEnv {
   readonly VITE_TELEGRAM_BOT_USERNAME?: string
   /** Optional BotFather /newapp short name; empty = Main Mini App link. */
   readonly VITE_TELEGRAM_APP_NAME?: string
-  /** Set to "true" to show email/password (local seed) on the sign-in screen. */
+  /** Default on. Set "false" to hide email sign-in / sign-up. */
   readonly VITE_ENABLE_EMAIL_LOGIN?: string
+  /** Default on. Set "false" to hide Google OAuth. */
+  readonly VITE_ENABLE_GOOGLE_LOGIN?: string
+  /** Default off. Set "true" to show Apple OAuth. */
+  readonly VITE_ENABLE_APPLE_LOGIN?: string
 }
 
 interface ImportMeta {

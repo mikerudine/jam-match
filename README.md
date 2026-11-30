@@ -8,7 +8,7 @@ Same packaging approach as *One Day in Kyiv / kyiv-slots* and *Intercom*: one st
 
 - **Frontend:** Vite, React 19, TypeScript, Tailwind CSS 4, `react-router-dom` (HashRouter)
 - **Backend:** shared Supabase project **kyiv-air-raid-alerts** (`maqdxmetyzpyupivyecz`), dedicated Postgres schema **`jam`** (same multi-app pattern as schema `rebuild`)
-- **Auth:** Telegram Login Widget (website) + Telegram Mini App `initData` (same build), verified in Edge Function `telegram-auth`; email/password only behind a local dev flag
+- **Auth:** multi-provider via Supabase — email (sign-up / password / magic link), Google OAuth, optional Apple, and Telegram (Login Widget / Mini App via Edge Function `telegram-auth`). Telegram can also be **linked** to an existing email/Google account from Profile.
 - **Matching:** RPCs in schema `jam` (`process_jam_matching`, `respond_to_invite`, …) behind RLS
 - **Client:** `createClient(..., { db: { schema: 'jam' } })` — URL/anon key only via `VITE_SUPABASE_*` env
 
@@ -22,7 +22,7 @@ Same packaging approach as *One Day in Kyiv / kyiv-slots* and *Intercom*: one st
 6. Per-jam song / cover list: participants add up to 10 songs each, +1/−1 votes, sorted by score with veto highlights
 7. Open join requests (any role) + Telegram notify to the organizer with inline Accept / Decline (`@jammatch_bot`)
 
-Auth lives behind `src/auth/` (`AuthAdapter`). Production path is Telegram; seed/email login is opt-in via `VITE_ENABLE_EMAIL_LOGIN=true`.
+Auth lives behind `src/auth/` (`AuthAdapter`). Email + Google are on by default; hide with `VITE_ENABLE_EMAIL_LOGIN=false` / `VITE_ENABLE_GOOGLE_LOGIN=false`. Apple is opt-in via `VITE_ENABLE_APPLE_LOGIN=true`. Enable Google/Apple providers in the Supabase Dashboard (hosted) or `supabase/config.toml` (local).
 
 ## Quick start (local)
 
@@ -46,7 +46,7 @@ cp .env.example .env
 # VITE_SUPABASE_URL=http://127.0.0.1:54321
 # VITE_SUPABASE_ANON_KEY=<anon key from supabase status>
 # VITE_TELEGRAM_BOT_USERNAME=<bot from @BotFather>
-# VITE_ENABLE_EMAIL_LOGIN=true   # show seed email/password on sign-in
+# VITE_ENABLE_GOOGLE_LOGIN=true  # default; needs Google provider in Supabase
 ```
 
 Migrations under `supabase/migrations/` apply automatically on `supabase start` / `supabase db reset`.
@@ -59,7 +59,7 @@ npm run seed
 
 Creates ~20 profiles (`musician01@jam-match.local` …) with password `password123`, evening availability, Podil-centric areas, and mixed instruments so matching has someone to invite.
 
-With `VITE_ENABLE_EMAIL_LOGIN=true`, the sign-in screen shows **password (local)** for these seed users, plus **magic link** (emails land in Mailpit / Inbucket — URL in `supabase status`). Without the flag, only Telegram is shown.
+Sign-in shows email (sign-in / sign-up / magic link), Google, and Telegram. Seed users work with email + password. Magic-link emails land in Mailpit / Inbucket locally (`supabase status`).
 
 ### 3. Run the app
 
@@ -160,7 +160,9 @@ Target project: **kyiv-air-raid-alerts** (`maqdxmetyzpyupivyecz`). All app table
 | `VITE_SUPABASE_URL` | `.env` / GitHub Actions secret | Project URL (baked in at **build** time), e.g. `https://maqdxmetyzpyupivyecz.supabase.co` |
 | `VITE_SUPABASE_ANON_KEY` | `.env` / GitHub Actions secret | Public anon key (RLS still applies) |
 | `VITE_TELEGRAM_BOT_USERNAME` | `.env` / GitHub Actions secret | Telegram bot username for the Login Widget |
-| `VITE_ENABLE_EMAIL_LOGIN` | `.env` only (dev) | `true` → show email/password UI for seed accounts |
+| `VITE_ENABLE_EMAIL_LOGIN` | `.env` | default on; `false` hides email UI |
+| `VITE_ENABLE_GOOGLE_LOGIN` | `.env` | default on; needs Google provider configured |
+| `VITE_ENABLE_APPLE_LOGIN` | `.env` | default off; set `true` to show Apple |
 | `TELEGRAM_BOT_TOKEN` | Edge Function secret | Bot token for hash verification + outbound messages — **never** in the frontend or git |
 | `TELEGRAM_WEBHOOK_SECRET` | Edge Function secret | Shared with Telegram `setWebhook` `secret_token`; checked on `telegram-webhook` |
 | `TELEGRAM_BOT_USERNAME` | Edge Function secret (optional) | Bot username without `@` for Mini App deep links (default `jammatch_bot`) |
@@ -189,7 +191,7 @@ PR builds can run the same `npm ci && npm run build` without secrets; the setup 
 
 ```
 src/
-  auth/           # AuthAdapter — Telegram + optional email
+  auth/           # AuthAdapter — email / Google / Apple / Telegram (+ link)
   api/            # profiles, availability, jams / matching clients
   pages/          # screens
   i18n/           # uk (default) + en
@@ -210,7 +212,7 @@ See [`docs/screenshots/`](docs/screenshots/) (also attached on the PR): sign-in 
 
 ```bash
 npm run seed
-VITE_ENABLE_EMAIL_LOGIN=true npm run dev   # another terminal
+npm run dev   # another terminal
 node scripts/screenshots.mjs
 ```
 

@@ -1,8 +1,9 @@
 /**
- * telegram-auth — verify Telegram Login Widget / Mini App initData,
- * create-or-find a Supabase Auth user (metadata carries Telegram fields),
- * return a hashed_token the SPA can verifyOtp into a real session.
- * The SPA then calls jam.ensure_profile() — no auth.users triggers.
+ * telegram-auth — verify Telegram Login Widget / Mini App initData.
+ *
+ * Modes:
+ *   widget | webapp — create-or-find auth user, return hashed_token for verifyOtp
+ *   link — bind Telegram to the JWT caller (no session switch)
  *
  * Secrets (Dashboard / `supabase secrets set`, never in the repo):
  *   TELEGRAM_BOT_TOKEN
@@ -50,6 +51,27 @@ function displayNameFrom(user: TelegramUserPayload): string {
   return fromNames || user.username || `tg${user.id}`
 }
 
+function telegramPayload(user: TelegramUserPayload) {
+  return {
+    id: user.id,
+    username: user.username ?? null,
+    first_name: user.first_name ?? null,
+    last_name: user.last_name ?? null,
+    photo_url: user.photo_url ?? null,
+  }
+}
+
+function telegramMetadata(user: TelegramUserPayload) {
+  return {
+    display_name: displayNameFrom(user),
+    telegram_id: user.id,
+    telegram_username: user.username ?? null,
+    telegram_first_name: user.first_name ?? null,
+    telegram_last_name: user.last_name ?? null,
+    telegram_photo_url: user.photo_url ?? null,
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -61,14 +83,15 @@ Deno.serve(async (req) => {
   const botToken = Deno.env.get('TELEGRAM_BOT_TOKEN')
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+  const anonKey = Deno.env.get('SUPABASE_ANON_KEY')
 
-  if (!botToken || !supabaseUrl || !serviceRoleKey) {
+  if (!botToken || !supabaseUrl || !serviceRoleKey || !anonKey) {
     console.error('Missing TELEGRAM_BOT_TOKEN or Supabase env')
     return json(500, { error: 'server_misconfigured' })
   }
 
   let body: {
-    mode?: TelegramAuthMode
+    mode?: TelegramAuthMode | 'link'
     initData?: string
     user?: Record<string, unknown>
   }
@@ -78,11 +101,12 @@ Deno.serve(async (req) => {
     return json(400, { error: 'invalid_json' })
   }
 
+  const isLink = body.mode === 'link'
   const mode: TelegramAuthMode =
     body.mode === 'webapp' || body.initData ? 'webapp' : 'widget'
 
   let fields: Record<string, string>
-  if (mode === 'webapp') {
+  if (!isLink && mode === 'webapp') {
     if (!body.initData || typeof body.initData !== 'string') {
       return json(400, { error: 'missing_init_data' })
     }
@@ -94,12 +118,13 @@ Deno.serve(async (req) => {
     fields = fieldsFromWidgetUser(body.user)
   }
 
-  const okHash = await verifyTelegramHash(fields, botToken, mode)
+  const hashMode: TelegramAuthMode = isLink ? 'widget' : mode
+  const okHash = await verifyTelegramHash(fields, botToken, hashMode)
   if (!okHash) {
     return json(401, { error: 'invalid_hash' })
   }
 
-  const tgUser = extractUserFromFields(fields, mode)
+  const tgUser = extractUserFromFields(fields, hashMode)
   if (!tgUser) {
     return json(400, { error: 'invalid_user_payload' })
   }
@@ -118,17 +143,56 @@ Deno.serve(async (req) => {
     auth: { autoRefreshToken: false, persistSession: false },
   })
 
-  const email = syntheticEmail(tgUser.id)
-  const metadata = {
-    display_name: displayNameFrom(tgUser),
-    telegram_id: tgUser.id,
-    telegram_username: tgUser.username ?? null,
-    telegram_first_name: tgUser.first_name ?? null,
-    telegram_last_name: tgUser.last_name ?? null,
-    telegram_photo_url: tgUser.photo_url ?? null,
+  const metadata = telegramMetadata(tgUser)
+
+  // --- Link Telegram to the current (email/OAuth) session ---
+  if (isLink) {
+    const authHeader = req.headers.get('Authorization')
+    if (!authHeader?.startsWith('Bearer ')) {
+      return json(401, { error: 'missing_authorization' })
+    }
+
+    const userClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authHeader } },
+      auth: { autoRefreshToken: false, persistSession: false },
+    })
+    const {
+      data: { user },
+      error: userErr,
+    } = await userClient.auth.getUser()
+    if (userErr || !user) {
+      return json(401, { error: 'invalid_session' })
+    }
+
+    const { data: ownerProfile } = await jam
+      .from('profiles')
+      .select('id')
+      .eq('telegram_id', tgUser.id)
+      .maybeSingle()
+
+    if (ownerProfile?.id && ownerProfile.id !== user.id) {
+      return json(409, { error: 'telegram_already_linked' })
+    }
+
+    const { error: updateErr } = await admin.auth.admin.updateUserById(
+      user.id,
+      { user_metadata: metadata },
+    )
+    if (updateErr) {
+      console.error('link updateUserById failed', updateErr)
+      return json(500, { error: 'link_failed' })
+    }
+
+    return json(200, {
+      ok: true,
+      user_id: user.id,
+      telegram: telegramPayload(tgUser),
+    })
   }
 
-  // Prefer lookup by telegram_id on jam.profiles (stable across email changes).
+  // --- Sign-in / sign-up via Telegram (existing flow) ---
+  const email = syntheticEmail(tgUser.id)
+
   const { data: existingProfile } = await jam
     .from('profiles')
     .select('id')
@@ -147,7 +211,6 @@ Deno.serve(async (req) => {
     )
 
     if (createErr) {
-      // Email already registered (re-login before telegram_id was on the profile).
       const { data: linkProbe, error: linkErr } =
         await admin.auth.admin.generateLink({
           type: 'magiclink',
@@ -172,10 +235,6 @@ Deno.serve(async (req) => {
     })
   }
 
-  // Profile row is created by the SPA via jam.ensure_profile() after verifyOtp
-  // (no triggers on shared auth.users).
-
-  // Issue a magic-link hashed_token the client can verifyOtp → real session.
   const { data: linkData, error: linkError } =
     await admin.auth.admin.generateLink({
       type: 'magiclink',
@@ -190,12 +249,6 @@ Deno.serve(async (req) => {
     token_hash: linkData.properties.hashed_token,
     email,
     user_id: userId,
-    telegram: {
-      id: tgUser.id,
-      username: tgUser.username ?? null,
-      first_name: tgUser.first_name ?? null,
-      last_name: tgUser.last_name ?? null,
-      photo_url: tgUser.photo_url ?? null,
-    },
+    telegram: telegramPayload(tgUser),
   })
 })

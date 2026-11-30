@@ -22,8 +22,23 @@ export const telegramAppName = (
 ).trim()
 
 /**
- * Email / password magic-link UI for local seed accounts.
- * Production community sign-in is Telegram only.
+ * Show password + magic-link email form on Sign-in (always on for multi-provider).
+ * Historically gated seed-only UI; keep env override to hide if needed.
  */
 export const emailLoginEnabled =
-  (import.meta.env.VITE_ENABLE_EMAIL_LOGIN ?? '').trim() === 'true'
+  (import.meta.env.VITE_ENABLE_EMAIL_LOGIN ?? 'true').trim() !== 'false'
+
+/** Show Google OAuth button (requires Google provider in Supabase Dashboard). */
+export const googleLoginEnabled =
+  (import.meta.env.VITE_ENABLE_GOOGLE_LOGIN ?? 'true').trim() !== 'false'
+
+/** Show Apple OAuth button (requires Apple provider in Supabase Dashboard). */
+export const appleLoginEnabled =
+  (import.meta.env.VITE_ENABLE_APPLE_LOGIN ?? '').trim() === 'true'
+
+/** App origin + path for OAuth / magic-link redirects (HashRouter-safe). */
+export function authRedirectTo(
+  win: Pick<Window, 'location'> = window,
+): string {
+  return `${win.location.origin}${win.location.pathname}`
+}
