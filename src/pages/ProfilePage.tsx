@@ -55,18 +55,41 @@ export function ProfilePage() {
   const [friendCopied, setFriendCopied] = useState(false)
   const [linkBusy, setLinkBusy] = useState(false)
   const [showTgConnect, setShowTgConnect] = useState(false)
+  const [googleLinked, setGoogleLinked] = useState(false)
+  const [linkMessage, setLinkMessage] = useState<string | null>(null)
   const [archiveJams, setArchiveJams] = useState<
     Array<JamRequest & { seats: JamSeat[] }>
   >([])
   const [archiveOpen, setArchiveOpen] = useState(false)
 
   useEffect(() => {
-    const state = location.state as { friendBanner?: string } | null
-    if (state?.friendBanner) {
-      setFriendBanner(state.friendBanner)
+    const state = location.state as {
+      friendBanner?: string
+      telegramLinked?: boolean
+      telegramLinkError?: string
+    } | null
+    if (state?.friendBanner) setFriendBanner(state.friendBanner)
+    if (state?.telegramLinked) {
+      setLinkMessage(t.profile.telegramConnected)
+      setTelegramLinked(true)
+    }
+    if (state?.telegramLinkError) {
+      const msg = state.telegramLinkError
+      setError(
+        msg.includes('telegram_already_linked')
+          ? t.auth.telegramAlreadyLinked
+          : `${t.auth.telegramLinkFailed}: ${msg}`,
+      )
+    }
+    if (state?.friendBanner || state?.telegramLinked || state?.telegramLinkError) {
       window.history.replaceState({}, '')
     }
-  }, [location.state])
+  }, [
+    location.state,
+    t.auth.telegramAlreadyLinked,
+    t.auth.telegramLinkFailed,
+    t.profile.telegramConnected,
+  ])
 
   useEffect(() => {
     if (!session) return
@@ -75,12 +98,15 @@ export function ProfilePage() {
       fetchProfile(session.user.id),
       listMyJams(session.user.id),
       listFriends().catch(() => [] as Profile[]),
+      auth?.listLinkedProviders().catch(() => [] as string[]) ??
+        Promise.resolve([] as string[]),
     ])
-      .then(([p, jams, friendRows]) => {
+      .then(([p, jams, friendRows, providers]) => {
         if (cancelled) return
         if (p) applyProfile(p)
         setArchiveJams(jams.filter((j) => isJamArchived(j)))
         setFriends(friendRows)
+        setGoogleLinked(providers.includes('google'))
       })
       .catch((err) => setError(err instanceof Error ? err.message : t.common.error))
       .finally(() => {
@@ -89,7 +115,7 @@ export function ProfilePage() {
     return () => {
       cancelled = true
     }
-  }, [session, t.common.error])
+  }, [session, auth, t.common.error])
 
   function friendInviteUrl(): string | null {
     if (!session || !telegramBotUsername) return null
@@ -153,11 +179,13 @@ export function ProfilePage() {
     if (!auth || !session) return
     setLinkBusy(true)
     setError(null)
+    setLinkMessage(null)
     try {
       await auth.linkTelegramWidget(user)
       const p = await fetchProfile(session.user.id)
       if (p) applyProfile(p)
       setShowTgConnect(false)
+      setLinkMessage(t.profile.telegramConnected)
     } catch (err) {
       const msg = err instanceof Error ? err.message : ''
       if (msg.includes('telegram_already_linked')) {
@@ -178,10 +206,16 @@ export function ProfilePage() {
     if (!auth) return
     setLinkBusy(true)
     setError(null)
+    setLinkMessage(null)
     try {
-      await auth.linkOAuthIdentity('google', authRedirectTo())
+      await auth.linkOAuthIdentity('google', authRedirectTo(window, 'profile'))
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.common.error)
+      const msg = err instanceof Error ? err.message : t.common.error
+      if (/manual.?link|not.?enabled|disabled/i.test(msg)) {
+        setError(t.auth.manualLinkDisabled)
+      } else {
+        setError(msg)
+      }
       setLinkBusy(false)
     }
   }
@@ -240,7 +274,7 @@ export function ProfilePage() {
   if (loading) return <Loading />
 
   return (
-    <form onSubmit={onSave} className="space-y-5 pb-4">
+    <div className="space-y-5 pb-4">
       <div className="flex items-center justify-between">
         <h1 className="font-display text-2xl">{t.profile.title}</h1>
         <button
@@ -257,6 +291,85 @@ export function ProfilePage() {
           {friendBanner}
         </p>
       ) : null}
+
+      <section className="space-y-3 rounded-2xl border border-line bg-panel/80 p-4">
+        <div>
+          <h2 className="font-display text-lg">{t.profile.linkedAccounts}</h2>
+          <p className="mt-1 text-xs text-mute">{t.profile.linkedAccountsHint}</p>
+        </div>
+
+        {telegramPhoto && (
+          <img
+            src={telegramPhoto}
+            alt=""
+            className="h-12 w-12 rounded-full border border-line object-cover"
+            referrerPolicy="no-referrer"
+          />
+        )}
+
+        <label className="block text-sm text-mute">
+          {t.profile.telegram}
+          <input
+            value={telegram}
+            onChange={(e) => setTelegram(e.target.value)}
+            placeholder="@username"
+            className="field"
+            readOnly={telegramLinked}
+            title={telegramLinked ? t.profile.telegramFromAuth : undefined}
+          />
+        </label>
+
+        {telegramLinked ? (
+          <p className="text-xs text-teal">{t.profile.telegramConnected}</p>
+        ) : (
+          <div className="space-y-2">
+            <p className="text-xs text-mute">{t.profile.telegramConnectHint}</p>
+            {!showTgConnect ? (
+              <button
+                type="button"
+                disabled={linkBusy}
+                onClick={() => setShowTgConnect(true)}
+                className="rounded-xl border border-line px-3 py-2 text-sm text-cream disabled:opacity-60"
+              >
+                {t.profile.telegramConnect}
+              </button>
+            ) : (
+              <div
+                className={
+                  linkBusy ? 'pointer-events-none opacity-60' : undefined
+                }
+              >
+                <TelegramLoginButton onAuth={onLinkTelegram} lang={locale} />
+              </div>
+            )}
+          </div>
+        )}
+
+        {googleLoginEnabled &&
+          (googleLinked ? (
+            <p className="text-xs text-teal">{t.profile.googleConnected}</p>
+          ) : (
+            <button
+              type="button"
+              disabled={linkBusy}
+              onClick={() => void onLinkGoogle()}
+              className="rounded-xl border border-line px-3 py-2 text-sm text-cream disabled:opacity-60"
+            >
+              {t.profile.linkGoogle}
+            </button>
+          ))}
+
+        {linkMessage && (
+          <p className="text-sm text-teal" role="status">
+            {linkMessage}
+          </p>
+        )}
+        {error && (
+          <p className="text-sm text-danger" role="alert">
+            {error}
+          </p>
+        )}
+      </section>
 
       <section className="space-y-3 rounded-2xl border border-line bg-panel/80 p-4">
         <div>
@@ -312,6 +425,7 @@ export function ProfilePage() {
         )}
       </section>
 
+      <form onSubmit={onSave} className="space-y-5">
       <Field label={t.profile.displayName}>
         <input
           required
@@ -319,60 +433,6 @@ export function ProfilePage() {
           onChange={(e) => setDisplayName(e.target.value)}
           className="field"
         />
-      </Field>
-
-      <Field label={t.profile.telegram}>
-        {telegramPhoto && (
-          <img
-            src={telegramPhoto}
-            alt=""
-            className="mb-2 h-12 w-12 rounded-full border border-line object-cover"
-            referrerPolicy="no-referrer"
-          />
-        )}
-        <input
-          value={telegram}
-          onChange={(e) => setTelegram(e.target.value)}
-          placeholder="@username"
-          className="field"
-          readOnly={telegramLinked}
-          title={telegramLinked ? t.profile.telegramFromAuth : undefined}
-        />
-        {telegramLinked ? (
-          <p className="mt-1 text-xs text-teal">{t.profile.telegramConnected}</p>
-        ) : (
-          <div className="mt-2 space-y-2">
-            <p className="text-xs text-mute">{t.profile.telegramConnectHint}</p>
-            {!showTgConnect ? (
-              <button
-                type="button"
-                disabled={linkBusy}
-                onClick={() => setShowTgConnect(true)}
-                className="rounded-xl border border-line px-3 py-2 text-sm text-cream disabled:opacity-60"
-              >
-                {t.profile.telegramConnect}
-              </button>
-            ) : (
-              <div
-                className={
-                  linkBusy ? 'pointer-events-none opacity-60' : undefined
-                }
-              >
-                <TelegramLoginButton onAuth={onLinkTelegram} lang={locale} />
-              </div>
-            )}
-          </div>
-        )}
-        {googleLoginEnabled && (
-          <button
-            type="button"
-            disabled={linkBusy}
-            onClick={() => void onLinkGoogle()}
-            className="mt-3 rounded-xl border border-line px-3 py-2 text-sm text-mute disabled:opacity-60"
-          >
-            {t.profile.linkGoogle}
-          </button>
-        )}
       </Field>
 
       <Field label={t.profile.instruments}>
@@ -440,7 +500,7 @@ export function ProfilePage() {
         {t.profile.save}
       </button>
       {saved && <p className="text-sm text-teal">{t.profile.saved}</p>}
-      {error && <p className="text-sm text-danger">{error}</p>}
+      </form>
 
       {archiveSorted.length > 0 && (
         <section className="rounded-2xl border border-line bg-panel/60 p-3">
@@ -495,7 +555,7 @@ export function ProfilePage() {
         }
         .field:focus { border-color: var(--color-amber); }
       `}</style>
-    </form>
+    </div>
   )
 }
 
@@ -507,9 +567,9 @@ function Field({
   children: ReactNode
 }) {
   return (
-    <label className="block text-sm text-mute">
-      {label}
+    <div className="block text-sm text-mute">
+      <span>{label}</span>
       <div className="mt-2 text-cream">{children}</div>
-    </label>
+    </div>
   )
 }

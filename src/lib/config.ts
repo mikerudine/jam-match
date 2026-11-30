@@ -36,9 +36,16 @@ export const googleLoginEnabled =
 export const appleLoginEnabled =
   (import.meta.env.VITE_ENABLE_APPLE_LOGIN ?? '').trim() === 'true'
 
-/** App origin + path for OAuth / magic-link redirects (HashRouter-safe). */
+/**
+ * App origin + path for OAuth / magic-link redirects (HashRouter-safe).
+ * Optional `hashPath` (e.g. `profile`) is appended as `#/profile` after return.
+ */
 export function authRedirectTo(
   win: Pick<Window, 'location'> = window,
+  hashPath?: string,
 ): string {
-  return `${win.location.origin}${win.location.pathname}`
+  const base = `${win.location.origin}${win.location.pathname}`
+  if (!hashPath) return base
+  const clean = hashPath.replace(/^#\/?/, '').replace(/^\//, '')
+  return `${base}#/${clean}`
 }
