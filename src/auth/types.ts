@@ -19,8 +19,11 @@ export interface TelegramWidgetUser {
   hash: string
 }
 
+export type OAuthProvider = 'google' | 'apple'
+
 /**
- * Auth adapter — Supabase session behind Telegram (primary) or email (dev).
+ * Auth adapter — Supabase session behind Telegram, email, or OAuth.
+ * Telegram can sign in or link to an existing (email/OAuth) account.
  */
 export interface AuthAdapter {
   getSession(): Promise<AuthSession | null>
@@ -29,9 +32,20 @@ export interface AuthAdapter {
   signInWithTelegramWidget(user: TelegramWidgetUser): Promise<void>
   /** Telegram Mini App `Telegram.WebApp.initData` query string. */
   signInWithTelegramInitData(initData: string): Promise<void>
-  /** Dev / seed only — gated by VITE_ENABLE_EMAIL_LOGIN. */
-  signInWithMagicLink(email: string, redirectTo: string): Promise<void>
-  /** Local/seed convenience; gated by VITE_ENABLE_EMAIL_LOGIN. */
+  /**
+   * Bind Telegram to the current session without switching accounts.
+   * Requires an active access token.
+   */
+  linkTelegramWidget(user: TelegramWidgetUser): Promise<void>
+  /** Email + password sign-in. */
   signInWithPassword(email: string, password: string): Promise<void>
+  /** Email + password registration. */
+  signUpWithEmail(email: string, password: string): Promise<void>
+  /** Magic link / OTP email. */
+  signInWithMagicLink(email: string, redirectTo: string): Promise<void>
+  /** Google / Apple OAuth (browser redirect). */
+  signInWithOAuth(provider: OAuthProvider, redirectTo: string): Promise<void>
+  /** Link Google/Apple to the current user (browser redirect). */
+  linkOAuthIdentity(provider: OAuthProvider, redirectTo: string): Promise<void>
   signOut(): Promise<void>
 }

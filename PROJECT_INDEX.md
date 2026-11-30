@@ -14,7 +14,7 @@ Mobile-first SPA (Vite + React 19 + TS) for jam/rehearsal matching. Backend: Sup
 | `src/main.tsx` | SPA bootstrap: strip `#tgAuthResult`, capture Mini App `start_param`, mount `App` |
 | `src/App.tsx` | `HashRouter` + auth gate; routes `/`, `/inbox`, `/availability`, `/profile`, `/jams/new`, `/jams/:jamId`; DEV `/dev/*-preview` |
 | `src/auth/AuthContext.tsx` | `AuthProvider` / `useAuth()` — session + `ensureProfile` after sign-in |
-| `src/auth/supabaseAuth.ts` | `createSupabaseAuthAdapter(): AuthAdapter` — Telegram + optional email |
+| `src/auth/supabaseAuth.ts` | `createSupabaseAuthAdapter(): AuthAdapter` — email / Google / Apple / Telegram (+ link) |
 | `supabase/functions/telegram-auth/index.ts` | `Deno.serve` — verify widget/initData → Auth user + `token_hash` |
 | `supabase/functions/jam-notify/index.ts` | `Deno.serve` POST `{ request_id }` or `{ invite_id }` — join/decision + matching invite DMs |
 | `supabase/functions/telegram-webhook/index.ts` | `Deno.serve` — bot callbacks Accept/Decline join |
@@ -91,7 +91,7 @@ Enums mirror TS unions (`jam.instrument`, `jam.jam_status`, …). Timestamps: `t
 - **Logging:** no shared logger — `console.warn` / `console.error` in Edge + soft client paths.
 - **Time:** DB `timestamptz` / client `toISOString()` (UTC); Telegram copy formatted in `Europe/Kyiv` (`formatJamWindowUk`).
 - **i18n:** default `uk`, switch via `LocaleProvider`; strings in `src/i18n/translations.ts`.
-- **Config:** `VITE_SUPABASE_*`, `VITE_TELEGRAM_BOT_USERNAME`, optional `VITE_ENABLE_EMAIL_LOGIN` (`src/lib/config.ts`); bot token only as Edge secret.
+- **Config:** `VITE_SUPABASE_*`, `VITE_TELEGRAM_BOT_USERNAME`, `VITE_ENABLE_*_LOGIN` (`src/lib/config.ts`); bot token only as Edge secret. Google/Apple providers in Dashboard or `config.toml`.
 - **Path alias:** `@/...` → `src/...` (`vite.config.ts`).
 - **Routing:** `HashRouter` + `base: './'` for Pages / WebView.
 - **Utils:** `cn(...)`, `slotKey` / `parseSlotKey`, seat labels (`src/lib/utils.ts`).
