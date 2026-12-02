@@ -1,6 +1,6 @@
 # PROJECT_INDEX — Jam Match
 
-Mobile-first SPA (Vite + React 19 + TS) for jam/rehearsal matching. Backend: Supabase schema `jam` + Edge Functions. Static build → GitHub Pages / Telegram Mini App. Alias `@` → `src/`.
+Mobile-first SPA (Vite + React 19 + TS) for jam/rehearsal matching. Backend: Supabase schema `jam` + Edge Functions. Static build → GitHub Pages / Telegram Mini App / Capacitor iOS (`ios/`). Alias `@` → `src/`.
 
 **Core entities:** Profile · Event (jam) · Location · Friendship (Telegram `fr_<hex>` = immediate friend).  
 **Jam `audience`:** `open` (feed + match) · `friends` (fr_ circle) · `invite` (jam link only, no feed/auto-match).

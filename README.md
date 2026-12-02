@@ -2,7 +2,7 @@
 
 Mobile-first SPA that auto-assembles jam / rehearsal line-ups for a local musicians’ community (~400 people, Kyiv). Ukrainian UI by default, English available.
 
-Same packaging approach as *One Day in Kyiv / kyiv-slots* and *Intercom*: one static Vite + React + TypeScript build → GitHub Pages, later Telegram Mini App / iOS WKWebView / Android WebView. No SSR. Hash routing + relative `base` so the same bundle runs under any host path.
+Same packaging approach as *One Day in Kyiv / kyiv-slots* and *Intercom*: one static Vite + React + TypeScript build → GitHub Pages, Telegram Mini App, and iOS via Capacitor WKWebView (Android WebView later). No SSR. Hash routing + relative `base` so the same bundle runs under any host path.
 
 ## Stack
 
@@ -187,9 +187,41 @@ Never put the **service_role** key or bot token in the frontend. The seed script
 
 PR builds can run the same `npm ci && npm run build` without secrets; the setup screen is expected until secrets exist.
 
+## iOS app (Capacitor WKWebView)
+
+Same SPA bundle in a native shell (`ios/`). Requires Xcode 16+, CocoaPods, iOS 16+.
+
+```bash
+# .env must have VITE_SUPABASE_* (baked into dist at build time)
+npm run ios          # build → cap sync → open Xcode
+# or step by step:
+npm run ios:sync
+npm run ios:open
+```
+
+In Xcode: pick a simulator or device → Run. Bundle id: `com.jammatch.app`.
+
+**TestFlight (CI):** [`.github/workflows/ios-testflight.yml`](.github/workflows/ios-testflight.yml) — `workflow_dispatch` only. Builds SPA → `cap sync ios` → archives `ios/App/App.xcworkspace` / scheme `App` → uploads IPA. Playbook: [`docs/TESTFLIGHT_RELEASE.md`](docs/TESTFLIGHT_RELEASE.md). Needs ASC App ID in the workflow plus the four `APP_STORE_CONNECT_*` secrets and the same `VITE_*` secrets as Pages. Do not dispatch until explicitly asked.
+
+**Auth notes**
+
+- Email / Google work from the bundled WebView (Google may open an external browser for OAuth).
+- Telegram Login Widget is bound to `mikerudine.github.io` (`/setdomain`) and **will not** work on `capacitor://` / local origin. Options: use email/Google in the app, enable Apple (`VITE_ENABLE_APPLE_LOGIN=true`), or temporarily point Capacitor at Pages by adding to `capacitor.config.json`:
+
+```json
+"server": {
+  "url": "https://mikerudine.github.io/jam-match/",
+  "cleartext": false
+}
+```
+
+Then `npx cap sync ios` again.
+
 ## Project layout
 
 ```
+ios/              # Capacitor Xcode project (WKWebView shell)
+capacitor.config.json
 src/
   auth/           # AuthAdapter — email / Google / Apple / Telegram (+ link)
   api/            # profiles, availability, jams / matching clients

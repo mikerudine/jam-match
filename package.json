@@ -8,6 +8,9 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
+    "ios": "npm run build && npx cap sync ios && npx cap open ios",
+    "ios:sync": "npm run build && npx cap sync ios",
+    "ios:open": "npx cap open ios",
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
@@ -19,6 +22,11 @@
     "test": "node --experimental-strip-types --test supabase/functions/telegram-auth/telegram_crypto.test.ts supabase/functions/_shared/join_notify.test.ts src/auth/telegramWidgetAuth.test.ts src/lib/telegramDeepLink.test.ts src/lib/songList.test.ts src/lib/locationList.test.ts"
   },
   "dependencies": {
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/ios": "^9.0.0",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2",
     "@supabase/supabase-js": "^2.119.0",
     "clsx": "^2.1.1",
     "react": "^19.3.1",
@@ -27,6 +35,7 @@
     "tailwind-merge": "^3.7.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "^7.6.11",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",
