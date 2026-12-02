@@ -11,6 +11,7 @@ import {
   telegramBotUsername,
 } from '@/lib/config'
 import { useLocale } from '@/i18n/LocaleContext'
+import { isNativeApp } from '@/lib/nativePlatform'
 
 type EmailMode = 'signin' | 'signup' | 'magic'
 
@@ -78,6 +79,21 @@ export function SignInPage() {
     }
   }
 
+  async function onTelegramNative() {
+    if (!auth) return
+    setBusy(true)
+    setError(null)
+    try {
+      await auth.signInWithTelegramNative()
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : ''
+      if (msg.includes('canceled') || msg.includes('CANCELED')) return
+      setError(telegramErrorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function onOAuth(provider: 'google' | 'apple') {
     if (!auth) return
     setBusy(true)
@@ -85,7 +101,10 @@ export function SignInPage() {
     try {
       await auth.signInWithOAuth(provider, authRedirectTo())
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.common.error)
+      const msg = err instanceof Error ? err.message : ''
+      if (msg.includes('canceled') || msg.includes('CANCELED')) return
+      setError(msg || t.common.error)
+    } finally {
       setBusy(false)
     }
   }
@@ -180,7 +199,9 @@ export function SignInPage() {
               ))}
             </div>
             {emailMode === 'magic' && (
-              <p className="text-sm text-mute">{t.auth.magicHint}</p>
+              <p className="text-sm text-mute">
+                {isNativeApp() ? t.auth.magicNativeHint : t.auth.magicHint}
+              </p>
             )}
             <label className="block text-sm text-mute">
               {t.auth.email}
@@ -245,7 +266,11 @@ export function SignInPage() {
           <p className="text-sm text-teal">{t.auth.telegramMiniApp}</p>
         ) : (
           <div className={busy ? 'pointer-events-none opacity-60' : undefined}>
-            <TelegramLoginButton onAuth={onTelegramWidget} lang={locale} />
+            <TelegramLoginButton
+              onAuth={onTelegramWidget}
+              onNativeAuth={onTelegramNative}
+              lang={locale}
+            />
           </div>
         )}
 

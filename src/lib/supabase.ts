@@ -20,6 +20,9 @@ export function getSupabase(): JamClient {
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,
+        // PKCE keeps the code_verifier in the Capacitor WebView storage while
+        // ASWebAuthenticationSession completes Google/Apple in the system sheet.
+        flowType: 'pkce',
       },
     })
   }

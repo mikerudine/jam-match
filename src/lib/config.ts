@@ -1,3 +1,5 @@
+import { isNativeApp, NATIVE_AUTH_CALLBACK } from '@/lib/nativePlatform'
+
 const url = (import.meta.env.VITE_SUPABASE_URL ?? '').trim()
 const anonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY ?? '').trim()
 
@@ -39,13 +41,31 @@ export const appleLoginEnabled =
 /**
  * App origin + path for OAuth / magic-link redirects (HashRouter-safe).
  * Optional `hashPath` (e.g. `profile`) is appended as `#/profile` after return.
+ *
+ * On Capacitor iOS/Android the redirect is the custom scheme
+ * `jammatch://auth/callback` (must be allow-listed in Supabase Auth URLs).
+ * Intended in-app path is stored in sessionStorage for after the session lands.
  */
 export function authRedirectTo(
   win: Pick<Window, 'location'> = window,
   hashPath?: string,
 ): string {
+  const clean = hashPath
+    ? hashPath.replace(/^#\/?/, '').replace(/^\//, '')
+    : ''
+
+  if (isNativeApp()) {
+    if (clean) {
+      try {
+        sessionStorage.setItem('jam.postAuthPath', clean)
+      } catch {
+        /* ignore quota / private mode */
+      }
+    }
+    return NATIVE_AUTH_CALLBACK
+  }
+
   const base = `${win.location.origin}${win.location.pathname}`
-  if (!hashPath) return base
-  const clean = hashPath.replace(/^#\/?/, '').replace(/^\//, '')
+  if (!clean) return base
   return `${base}#/${clean}`
 }

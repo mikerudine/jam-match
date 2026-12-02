@@ -12,6 +12,8 @@ interface ImportMetaEnv {
   readonly VITE_ENABLE_GOOGLE_LOGIN?: string
   /** Default off. Set "true" to show Apple OAuth. */
   readonly VITE_ENABLE_APPLE_LOGIN?: string
+  /** Hosted SPA origin for Capacitor Telegram bridge (no trailing slash). */
+  readonly VITE_PUBLIC_SITE_URL?: string
 }
 
 interface ImportMeta {

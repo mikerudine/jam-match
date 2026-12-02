@@ -8,6 +8,8 @@ PODS:
     - Capacitor
   - CapacitorStatusBar (9.0.2):
     - Capacitor
+  - CapgoCapacitorInappbrowser (9.0.1):
+    - Capacitor
 
 DEPENDENCIES:
   - "Capacitor (from `../../node_modules/@capacitor/ios`)"
@@ -15,6 +17,7 @@ DEPENDENCIES:
   - "CapacitorCordova (from `../../node_modules/@capacitor/ios`)"
   - "CapacitorSplashScreen (from `../../node_modules/@capacitor/splash-screen`)"
   - "CapacitorStatusBar (from `../../node_modules/@capacitor/status-bar`)"
+  - "CapgoCapacitorInappbrowser (from `../../node_modules/@capgo/capacitor-inappbrowser`)"
 
 EXTERNAL SOURCES:
   Capacitor:
@@ -27,6 +30,8 @@ EXTERNAL SOURCES:
     :path: "../../node_modules/@capacitor/splash-screen"
   CapacitorStatusBar:
     :path: "../../node_modules/@capacitor/status-bar"
+  CapgoCapacitorInappbrowser:
+    :path: "../../node_modules/@capgo/capacitor-inappbrowser"
 
 SPEC CHECKSUMS:
   Capacitor: 88101181d0a7c34bde39482f1a2b4f1e322c2658
@@ -34,7 +39,8 @@ SPEC CHECKSUMS:
   CapacitorCordova: 786880824a3873682f3cec34d1ba7c9e33c0dec8
   CapacitorSplashScreen: 06c674d3b438fae76790ad6fcf10b3bb673fbde3
   CapacitorStatusBar: d5438de431bd3b98883d4a465f28c44b801c83f4
+  CapgoCapacitorInappbrowser: 42188616fa5daf2d06d85ce03d9a22277f2b65f2
 
-PODFILE CHECKSUM: b0ca3b0a697b377e3f3add0df02b99a27b0af76e
+PODFILE CHECKSUM: 7d516d9c425e543ad7bd7af2872740bde5fe0737
 
 COCOAPODS: 1.17.0

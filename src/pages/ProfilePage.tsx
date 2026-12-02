@@ -202,6 +202,34 @@ export function ProfilePage() {
     }
   }
 
+  async function onLinkTelegramNative() {
+    if (!auth || !session) return
+    setLinkBusy(true)
+    setError(null)
+    setLinkMessage(null)
+    try {
+      await auth.linkTelegramNative()
+      const p = await fetchProfile(session.user.id)
+      if (p) applyProfile(p)
+      setShowTgConnect(false)
+      setLinkMessage(t.profile.telegramConnected)
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : ''
+      if (msg.includes('canceled') || msg.includes('CANCELED')) return
+      if (msg.includes('telegram_already_linked')) {
+        setError(t.auth.telegramAlreadyLinked)
+      } else {
+        setError(
+          msg
+            ? `${t.auth.telegramLinkFailed}: ${msg}`
+            : t.auth.telegramLinkFailed,
+        )
+      }
+    } finally {
+      setLinkBusy(false)
+    }
+  }
+
   async function onLinkGoogle() {
     if (!auth) return
     setLinkBusy(true)
@@ -209,8 +237,13 @@ export function ProfilePage() {
     setLinkMessage(null)
     try {
       await auth.linkOAuthIdentity('google', authRedirectTo(window, 'profile'))
+      setLinkBusy(false)
     } catch (err) {
       const msg = err instanceof Error ? err.message : t.common.error
+      if (msg.includes('canceled') || msg.includes('CANCELED')) {
+        setLinkBusy(false)
+        return
+      }
       if (/manual.?link|not.?enabled|disabled/i.test(msg)) {
         setError(t.auth.manualLinkDisabled)
       } else {
@@ -339,7 +372,11 @@ export function ProfilePage() {
                   linkBusy ? 'pointer-events-none opacity-60' : undefined
                 }
               >
-                <TelegramLoginButton onAuth={onLinkTelegram} lang={locale} />
+                <TelegramLoginButton
+                  onAuth={onLinkTelegram}
+                  onNativeAuth={onLinkTelegramNative}
+                  lang={locale}
+                />
               </div>
             )}
           </div>

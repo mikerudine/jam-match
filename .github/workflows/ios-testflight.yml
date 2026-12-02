@@ -43,7 +43,7 @@ jobs:
       BUNDLE_ID: com.jammatch.app
       # App Store Connect numeric Apple ID for Jam Match (not a secret).
       ASC_APP_ID: "6841964245"
-      MARKETING_VERSION: "1.0.0"
+      MARKETING_VERSION: "1.0.1"
 
     steps:
       - name: Checkout
