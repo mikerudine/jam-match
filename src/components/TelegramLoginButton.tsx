@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   isKnownTelegramOauthEvent,
   isTelegramWidgetUser,
@@ -7,9 +7,12 @@ import {
 import type { TelegramWidgetUser } from '@/auth/types'
 import { telegramBotUsername } from '@/lib/config'
 import { useLocale } from '@/i18n/LocaleContext'
+import { isNativeApp } from '@/lib/nativePlatform'
 
 interface Props {
   onAuth: (user: TelegramWidgetUser) => void
+  /** Capacitor: open hosted widget bridge instead of embedding (wrong origin). */
+  onNativeAuth?: () => void | Promise<void>
   lang?: 'uk' | 'en'
 }
 
@@ -26,12 +29,18 @@ function hostAllowsWidget(): boolean {
  * Uses data-onauth → window.__jamTgAuth so postMessage `auth_user` /
  * auth_data is handled by Telegram's script (incl. return_to + iOS redirect).
  */
-export function TelegramLoginButton({ onAuth, lang = 'uk' }: Props) {
+export function TelegramLoginButton({
+  onAuth,
+  onNativeAuth,
+  lang = 'uk',
+}: Props) {
   const { t } = useLocale()
   const onAuthRef = useRef(onAuth)
   onAuthRef.current = onAuth
   const containerRef = useRef<HTMLDivElement>(null)
-  const canEmbed = hostAllowsWidget()
+  const native = isNativeApp()
+  const canEmbed = !native && hostAllowsWidget()
+  const [nativeBusy, setNativeBusy] = useState(false)
 
   useEffect(() => {
     if (!canEmbed || !telegramBotUsername) return
@@ -90,6 +99,29 @@ export function TelegramLoginButton({ onAuth, lang = 'uk' }: Props) {
       <p className="rounded-xl border border-line bg-ink/60 px-3 py-3 text-sm text-mute">
         {t.auth.telegramBotMissing}
       </p>
+    )
+  }
+
+  if (native && onNativeAuth) {
+    return (
+      <div className="space-y-2 text-center">
+        <button
+          type="button"
+          disabled={nativeBusy}
+          onClick={() => {
+            setNativeBusy(true)
+            void Promise.resolve(onNativeAuth()).finally(() =>
+              setNativeBusy(false),
+            )
+          }}
+          className="mx-auto inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
+          style={{ background: '#54a9eb' }}
+        >
+          <TelegramGlyph />
+          {nativeBusy ? t.auth.signingIn : t.auth.telegramButton}
+        </button>
+        <p className="text-xs text-mute">{t.auth.telegramNativeHint}</p>
+      </div>
     )
   }
 

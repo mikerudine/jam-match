@@ -11,6 +11,7 @@ import {
 import { ensureProfile } from '@/api/profile'
 import { useLocale } from '@/i18n/LocaleContext'
 import { supabaseConfigured } from '@/lib/config'
+import { isNativeApp } from '@/lib/nativePlatform'
 import { requestTelegramWriteAccessOnce } from '@/lib/telegramWriteAccess'
 import { createSupabaseAuthAdapter } from './supabaseAuth'
 import type { AuthAdapter, AuthSession } from './types'
@@ -62,6 +63,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true
       unsubscribe()
+    }
+  }, [auth])
+
+  // Magic-link / OAuth returns via jammatch:// when the email app or system
+  // browser opens the custom scheme (cold start or warm appUrlOpen).
+  useEffect(() => {
+    if (!auth || !isNativeApp()) return
+
+    let remove: (() => void) | undefined
+    let cancelled = false
+
+    ;(async () => {
+      const { App } = await import('@capacitor/app')
+      const launch = await App.getLaunchUrl()
+      if (!cancelled && launch?.url) {
+        try {
+          await auth.handleNativeOpenUrl(launch.url)
+        } catch (err) {
+          console.error('native launch auth failed', err)
+        }
+      }
+      const handle = await App.addListener('appUrlOpen', ({ url }) => {
+        void auth.handleNativeOpenUrl(url).catch((err) => {
+          console.error('native appUrlOpen auth failed', err)
+        })
+      })
+      if (cancelled) {
+        void handle.remove()
+      } else {
+        remove = () => {
+          void handle.remove()
+        }
+      }
+    })()
+
+    return () => {
+      cancelled = true
+      remove?.()
     }
   }, [auth])
 

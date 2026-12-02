@@ -46,5 +46,16 @@
 	<!-- Ordinary HTTPS only — clears export-compliance prompt on TestFlight upload. -->
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.jammatch.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>jammatch</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

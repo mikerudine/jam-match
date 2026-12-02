@@ -33,6 +33,7 @@ import { ProfilePage } from '@/pages/ProfilePage'
 import { PublicJamPreviewPage } from '@/pages/PublicJamPreviewPage'
 import { SignInPage } from '@/pages/SignInPage'
 import { SongListPreviewPage } from '@/pages/SongListPreviewPage'
+import { TgBridgePage } from '@/pages/TgBridgePage'
 
 /** After Mini App auto-login (or existing session), open jam from start_param. */
 function StartParamRedirect() {
@@ -163,6 +164,10 @@ function ProtectedRoutes() {
 
 function AppRoutes() {
   const location = useLocation()
+  // Hosted bridge for Capacitor Telegram Login (must stay outside auth gate).
+  if (location.pathname === '/tg-bridge') {
+    return <TgBridgePage />
+  }
   if (import.meta.env.DEV && location.pathname === '/dev/song-list-preview') {
     return <SongListPreviewPage />
   }

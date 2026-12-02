@@ -1,6 +1,12 @@
 import type { Session } from '@supabase/supabase-js'
 import { ensureProfile } from '@/api/profile'
 import { supabaseConfig } from '@/lib/config'
+import {
+  applyAuthRedirectUrl,
+  isNativeApp,
+  openNativeAuthSession,
+  openNativeTelegramBridge,
+} from '@/lib/nativeAuth'
 import { getSupabase } from '@/lib/supabase'
 import type {
   AuthAdapter,
@@ -129,6 +135,27 @@ function oauthDisplayName(user: {
 export function createSupabaseAuthAdapter(): AuthAdapter {
   const supabase = getSupabase()
 
+  async function signInWithTelegramWidget(user: TelegramWidgetUser) {
+    const payload = await exchangeTelegramAuth({ mode: 'widget', user })
+    await completeTelegramSignIn(payload)
+  }
+
+  async function linkTelegramWidget(user: TelegramWidgetUser) {
+    const {
+      data: { session },
+      error: sessionErr,
+    } = await supabase.auth.getSession()
+    if (sessionErr) throw sessionErr
+    if (!session?.access_token) {
+      throw new Error('not_authenticated')
+    }
+    const payload = await exchangeTelegramAuth(
+      { mode: 'link', user },
+      { accessToken: session.access_token },
+    )
+    await completeTelegramLink(payload)
+  }
+
   return {
     async getSession() {
       const { data, error } = await supabase.auth.getSession()
@@ -143,30 +170,31 @@ export function createSupabaseAuthAdapter(): AuthAdapter {
       return () => data.subscription.unsubscribe()
     },
 
-    async signInWithTelegramWidget(user: TelegramWidgetUser) {
-      const payload = await exchangeTelegramAuth({ mode: 'widget', user })
-      await completeTelegramSignIn(payload)
-    },
+    signInWithTelegramWidget,
 
     async signInWithTelegramInitData(initData: string) {
       const payload = await exchangeTelegramAuth({ mode: 'webapp', initData })
       await completeTelegramSignIn(payload)
     },
 
-    async linkTelegramWidget(user: TelegramWidgetUser) {
-      const {
-        data: { session },
-        error: sessionErr,
-      } = await supabase.auth.getSession()
-      if (sessionErr) throw sessionErr
-      if (!session?.access_token) {
-        throw new Error('not_authenticated')
+    async signInWithTelegramNative() {
+      const redirected = await openNativeTelegramBridge()
+      const result = await applyAuthRedirectUrl(redirected)
+      if (result.kind !== 'telegram') {
+        throw new Error('telegram_native_no_user')
       }
-      const payload = await exchangeTelegramAuth(
-        { mode: 'link', user },
-        { accessToken: session.access_token },
-      )
-      await completeTelegramLink(payload)
+      await signInWithTelegramWidget(result.user)
+    },
+
+    linkTelegramWidget,
+
+    async linkTelegramNative() {
+      const redirected = await openNativeTelegramBridge()
+      const result = await applyAuthRedirectUrl(redirected)
+      if (result.kind !== 'telegram') {
+        throw new Error('telegram_native_no_user')
+      }
+      await linkTelegramWidget(result.user)
     },
 
     async signInWithMagicLink(email, redirectTo) {
@@ -194,6 +222,27 @@ export function createSupabaseAuthAdapter(): AuthAdapter {
     },
 
     async signInWithOAuth(provider: OAuthProvider, redirectTo: string) {
+      if (isNativeApp()) {
+        const { data, error } = await supabase.auth.signInWithOAuth({
+          provider,
+          options: { redirectTo, skipBrowserRedirect: true },
+        })
+        if (error) throw error
+        if (!data.url) throw new Error('oauth_url_missing')
+        const redirected = await openNativeAuthSession(data.url)
+        const result = await applyAuthRedirectUrl(redirected)
+        if (result.kind !== 'session') {
+          throw new Error('oauth_native_no_session')
+        }
+        const {
+          data: { user },
+        } = await supabase.auth.getUser()
+        await ensureProfile({
+          display_name: oauthDisplayName(user ?? { user_metadata: {} }),
+        })
+        return
+      }
+
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
         options: { redirectTo, skipBrowserRedirect: false },
@@ -210,7 +259,35 @@ export function createSupabaseAuthAdapter(): AuthAdapter {
       if (!data?.url) {
         throw new Error('oauth_link_url_missing')
       }
+      if (isNativeApp()) {
+        const redirected = await openNativeAuthSession(data.url)
+        const result = await applyAuthRedirectUrl(redirected)
+        if (result.kind !== 'session') {
+          throw new Error('oauth_native_no_session')
+        }
+        return
+      }
       window.location.assign(data.url)
+    },
+
+    async handleNativeOpenUrl(url: string) {
+      const result = await applyAuthRedirectUrl(url)
+      if (result.kind === 'telegram') {
+        await signInWithTelegramWidget(result.user)
+        return 'telegram'
+      }
+      if (result.kind === 'session') {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser()
+        if (user) {
+          await ensureProfile({
+            display_name: oauthDisplayName(user),
+          })
+        }
+        return 'session'
+      }
+      return 'none'
     },
 
     async listLinkedProviders(): Promise<string[]> {

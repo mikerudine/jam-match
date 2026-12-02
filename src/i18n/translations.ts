@@ -27,6 +27,8 @@ const uk = {
       'Якщо потрібне підтвердження — перевірте пошту, потім увійдіть.',
     signOut: 'Вийти',
     magicHint: 'Без пароля: відкрийте лист і перейдіть за посиланням.',
+    magicNativeHint:
+      'Без пароля: відкрийте лист і натисніть посилання — воно має повернути в додаток Jam Match (не лишайтесь у Safari).',
     magicLink: 'Magic link',
     passwordLocal: 'Пароль (локально)',
     emailSignIn: 'Увійти',
@@ -47,6 +49,10 @@ const uk = {
     telegramButton: 'Увійти через Telegram',
     telegramDomainHint:
       'На проді віджет з’явиться після /setdomain у @BotFather для mikerudine.github.io.',
+    telegramNativeHint:
+      'Відкриється системне вікно з віджетом Telegram на сайті (потрібен домен BotFather).',
+    telegramNativeBridgeHint:
+      'Увійдіть через Telegram — після цього повернемо вас у додаток.',
     telegramLinkFailed: 'Не вдалося підключити Telegram',
     telegramAlreadyLinked: 'Цей Telegram уже прив’язано до іншого акаунта.',
     manualLinkDisabled:
@@ -387,6 +393,8 @@ const en = {
     confirmEmail: 'If confirmation is required, check your email, then sign in.',
     signOut: 'Sign out',
     magicHint: 'No password — open the email and tap the link.',
+    magicNativeHint:
+      'No password — open the email and tap the link; it should return you to the Jam Match app (don’t stay in Safari).',
     magicLink: 'Magic link',
     passwordLocal: 'Password (local)',
     emailSignIn: 'Sign in',
@@ -408,6 +416,10 @@ const en = {
     telegramButton: 'Log in with Telegram',
     telegramDomainHint:
       'On production the widget appears after BotFather /setdomain for mikerudine.github.io.',
+    telegramNativeHint:
+      'Opens a system sheet with the Telegram widget on the website (BotFather domain required).',
+    telegramNativeBridgeHint:
+      'Sign in with Telegram — then we return you to the app.',
     telegramLinkFailed: 'Could not link Telegram',
     telegramAlreadyLinked: 'This Telegram account is already linked elsewhere.',
     manualLinkDisabled:

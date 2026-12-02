@@ -203,19 +203,12 @@ In Xcode: pick a simulator or device → Run. Bundle id: `com.jammatch.app`.
 
 **TestFlight (CI):** [`.github/workflows/ios-testflight.yml`](.github/workflows/ios-testflight.yml) — `workflow_dispatch` only. Builds SPA → `cap sync ios` → archives `ios/App/App.xcworkspace` / scheme `App` → uploads IPA. Playbook: [`docs/TESTFLIGHT_RELEASE.md`](docs/TESTFLIGHT_RELEASE.md). Needs ASC App ID in the workflow plus the four `APP_STORE_CONNECT_*` secrets and the same `VITE_*` secrets as Pages. Do not dispatch until explicitly asked.
 
-**Auth notes**
+**Auth notes (Capacitor)**
 
-- Email / Google work from the bundled WebView (Google may open an external browser for OAuth).
-- Telegram Login Widget is bound to `mikerudine.github.io` (`/setdomain`) and **will not** work on `capacitor://` / local origin. Options: use email/Google in the app, enable Apple (`VITE_ENABLE_APPLE_LOGIN=true`), or temporarily point Capacitor at Pages by adding to `capacitor.config.json`:
-
-```json
-"server": {
-  "url": "https://mikerudine.github.io/jam-match/",
-  "cleartext": false
-}
-```
-
-Then `npx cap sync ios` again.
+- Google / Apple use **ASWebAuthenticationSession** (`@capgo/capacitor-inappbrowser` `openSecureWindow`) and return via `jammatch://auth/callback`.
+- Magic link `emailRedirectTo` is the same custom scheme — tap the mail link and choose Jam Match (don’t finish in Safari alone).
+- Telegram opens a system sheet on the hosted Pages bridge (`#/tg-bridge`) because BotFather `/setdomain` is `mikerudine.github.io`.
+- **Required in Supabase** → Authentication → URL Configuration → Redirect URLs: add exactly `jammatch://auth/callback` (keep the Pages URL too).
 
 ## Project layout
 
