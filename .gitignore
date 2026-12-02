@@ -28,3 +28,10 @@ dist-ssr
 # Supabase
 supabase/.branches
 supabase/.temp
+
+# Capacitor / Xcode
+ios/App/Pods
+ios/App/App/public
+ios/DerivedData
+*.xcuserdata
+*.xcworkspace/xcuserdata

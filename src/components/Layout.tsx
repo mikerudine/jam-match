@@ -13,7 +13,7 @@ export function Layout() {
   ]
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-lg flex-col px-4 pb-24 pt-5">
+    <div className="safe-pt mx-auto flex min-h-dvh max-w-lg flex-col px-4 pb-24">
       <header className="mb-5 flex items-start justify-between gap-3 anim-rise">
         <div>
           <p className="font-brand text-4xl leading-none text-cream">

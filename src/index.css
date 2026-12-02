@@ -64,6 +64,10 @@
     font-family: var(--font-display);
   }
 
+  .safe-pt {
+    padding-top: max(1.25rem, env(safe-area-inset-top));
+  }
+
   .safe-pb {
     padding-bottom: max(1rem, env(safe-area-inset-bottom));
   }

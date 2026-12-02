@@ -1,0 +1,34 @@
+{
+  "appId": "com.jammatch.app",
+  "appName": "Jam Match",
+  "webDir": "dist",
+  "backgroundColor": "#12151c",
+  "server": {
+    "androidScheme": "https",
+    "iosScheme": "https",
+    "allowNavigation": [
+      "*.supabase.co",
+      "*.google.com",
+      "accounts.google.com",
+      "*.telegram.org",
+      "oauth.telegram.org",
+      "mikerudine.github.io"
+    ]
+  },
+  "plugins": {
+    "SplashScreen": {
+      "backgroundColor": "#12151c",
+      "launchAutoHide": true,
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#12151c"
+    }
+  },
+  "ios": {
+    "contentInset": "automatic",
+    "preferredContentMode": "mobile",
+    "backgroundColor": "#12151c"
+  }
+}

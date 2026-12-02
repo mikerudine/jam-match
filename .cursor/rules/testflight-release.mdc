@@ -1,0 +1,53 @@
+---
+description: Как релизить нативную iOS-сборку в TestFlight по образцу Siblingua и One Day in Kyiv (GitHub Actions + altool). Подключай, когда просят залить, заархивировать или отправить билд в TestFlight.
+alwaysApply: false
+---
+
+# TestFlight (Siblingua / One Day in Kyiv)
+
+Полный плейбук: [`docs/TESTFLIGHT_RELEASE.md`](docs/TESTFLIGHT_RELEASE.md). Источники: [mikerudine/intercom](https://github.com/mikerudine/intercom/blob/main/.github/workflows/ios-testflight.yml) (магазинное имя Siblingua), [mikerudine/kyiv-slots](https://github.com/mikerudine/kyiv-slots/blob/main/.github/workflows/ios-testflight.yml) (One Day in Kyiv), и этот репозиторий Jam Match (Capacitor).
+
+## Жёсткие правила
+
+- Не мержи PR — только Миша.
+- Не запускай workflow, не трогай секреты и не отправляй App Store Review, пока Миша в этом чате явно не разрешит именно этот шаг.
+- Никогда не печатай значения секретов (`.p8`, Key ID, Issuer ID, Team ID и любые токены). Только имена.
+- Workflow только загружает IPA в TestFlight: без сабмита ревью и без рассылки внешних тестеров.
+
+## Механизм
+
+GitHub Actions на `macos-latest`, automatic signing ключом App Store Connect API, `xcodebuild archive` → экспорт IPA → `xcrun altool --upload-package`. Номер сборки CI берёт из ASC (`последний + 1`) или fallback `run_number * 10 + run_attempt`. Это не Expo EAS.
+
+Секреты репозитория (имена один в один):
+
+- `APP_STORE_CONNECT_KEY_ID`
+- `APP_STORE_CONNECT_ISSUER_ID`
+- `APP_STORE_CONNECT_API_KEY` (полный PEM `.p8`, многострочный, не base64)
+- `APP_STORE_CONNECT_TEAM_ID`
+
+Для нового приложения копируй workflow из плейбука, подставь пути/схему/`BUNDLE_ID`/`ASC_APP_ID`/`MARKETING_VERSION`. Триггер по умолчанию — только `workflow_dispatch` (как у Siblingua). У One Day in Kyiv дополнительно есть push в `main` по `ios/**`.
+
+**Jam Match (Capacitor):** перед архивом `npm ci && npm run build && npx cap sync ios`; архивировать `ios/App/App.xcworkspace`, схему `App` (не `.xcodeproj`); `BUNDLE_ID=com.jammatch.app`; нужны ещё секреты `VITE_SUPABASE_*` и `VITE_TELEGRAM_BOT_USERNAME`.
+
+Перед релизом Siblingua пересобери и закоммить offline pack: `./scripts/ios/build-offline-pack.sh`. У One Day in Kyiv контент игр идёт через GitHub Pages; нативный билд нужен только при изменении оболочки.
+
+В `Info.plist`: `ITSAppUsesNonExemptEncryption` = `false` для обычного HTTPS; usage description только для реально используемых API.
+
+## Запуск (только после явного ОК)
+
+```bash
+gh workflow run ios-testflight.yml --repo mikerudine/<repo> --ref main
+gh run list --repo mikerudine/<repo> --workflow ios-testflight.yml --limit 5
+gh run watch <run-id> --repo mikerudine/<repo>
+```
+
+Успех job ≠ билд сразу виден тестерам: Apple ещё обрабатывает IPA.
+
+## TestFlight-группы и частые сюрпризы
+
+- Internal: только пользователи App Store Connect, без Beta App Review.
+- External: обычно нужен Beta App Review; пока он не пройден, в группе билда может не быть, хотя в Builds он уже есть. Следующие билды той же версии часто без повторного ревью.
+- «Ready to Submit» без кнопки Submit: убрать билд из внешней группы и добавить снова через «+».
+- Не выдумывай Privacy Policy URL и не сабмить магазинное ревью без просьбы.
+
+Ловушки CI, уже пойманные в этих репозиториях: PyJWT ставить в venv (не `pip install --user`); имена `GITHUB_ENV` в одном регистре (`ARCHIVE_PATH`); IPA через `find -print -quit`; только `altool --upload-package`.

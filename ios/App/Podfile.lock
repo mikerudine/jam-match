@@ -1,0 +1,40 @@
+PODS:
+  - Capacitor (9.0.0)
+  - CapacitorApp (9.0.2):
+    - Capacitor
+  - CapacitorCordova (9.0.0):
+    - Capacitor (= 9.0.0)
+  - CapacitorSplashScreen (9.0.2):
+    - Capacitor
+  - CapacitorStatusBar (9.0.2):
+    - Capacitor
+
+DEPENDENCIES:
+  - "Capacitor (from `../../node_modules/@capacitor/ios`)"
+  - "CapacitorApp (from `../../node_modules/@capacitor/app`)"
+  - "CapacitorCordova (from `../../node_modules/@capacitor/ios`)"
+  - "CapacitorSplashScreen (from `../../node_modules/@capacitor/splash-screen`)"
+  - "CapacitorStatusBar (from `../../node_modules/@capacitor/status-bar`)"
+
+EXTERNAL SOURCES:
+  Capacitor:
+    :path: "../../node_modules/@capacitor/ios"
+  CapacitorApp:
+    :path: "../../node_modules/@capacitor/app"
+  CapacitorCordova:
+    :path: "../../node_modules/@capacitor/ios"
+  CapacitorSplashScreen:
+    :path: "../../node_modules/@capacitor/splash-screen"
+  CapacitorStatusBar:
+    :path: "../../node_modules/@capacitor/status-bar"
+
+SPEC CHECKSUMS:
+  Capacitor: 88101181d0a7c34bde39482f1a2b4f1e322c2658
+  CapacitorApp: 7a7b06d9bb54e629b82bc00257dc4ff129c6763e
+  CapacitorCordova: 786880824a3873682f3cec34d1ba7c9e33c0dec8
+  CapacitorSplashScreen: 06c674d3b438fae76790ad6fcf10b3bb673fbde3
+  CapacitorStatusBar: d5438de431bd3b98883d4a465f28c44b801c83f4
+
+PODFILE CHECKSUM: b0ca3b0a697b377e3f3add0df02b99a27b0af76e
+
+COCOAPODS: 1.17.0
