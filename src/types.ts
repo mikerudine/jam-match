@@ -85,6 +85,13 @@ export interface AvailabilitySlot {
   hour: number
 }
 
+/** Weekly hour marked red — definitely can't (separate from free slots). */
+export interface AvailabilityBlockedSlot {
+  user_id: string
+  day_of_week: number
+  hour: number
+}
+
 /** Calendar-day override on top of the weekly grid. */
 export type AvailabilityDateOverrideMode = 'full' | 'off'
 

@@ -101,11 +101,13 @@ const uk = {
       'Порожній день: 1 тап — жовтий (цілий день), 2 — червоний (точно не можу), 3 — знову порожньо. День з розкладу: тап вимикає червоним.',
     legendFree: 'Можу (день / розклад)',
     legendBlocked: 'Точно не можу',
+    legendHourFree: 'Можу',
+    legendHourBlocked: 'Точно не можу',
     dayBlocked: 'ні',
     hoursTitle: 'Години',
-    hoursSummary: 'Обрано слотів: {n}',
+    hoursSummary: 'Можу: {n} · не можу: {blocked}',
     hoursWeekHint:
-      'Поточний тиждень: жовті дати показують усі 24 год лише тут і лише коли цей тиждень актуальний.',
+      'Тап по клітинці: порожньо → жовтий (можу) → червоний (точно не можу) → знову порожньо.',
   },
   days: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'],
   home: {
@@ -475,11 +477,13 @@ const en = {
       'Empty day: 1 tap yellow (full day), 2 red (definitely can’t), 3 clear. Scheduled day: tap turns it red.',
     legendFree: 'Free (day / weekly)',
     legendBlocked: 'Definitely can’t',
+    legendHourFree: 'Free',
+    legendHourBlocked: 'Definitely can’t',
     dayBlocked: 'no',
     hoursTitle: 'Hours',
-    hoursSummary: 'Selected slots: {n}',
+    hoursSummary: 'Free: {n} · can’t: {blocked}',
     hoursWeekHint:
-      'Current week: yellow dates show all 24 hours here only while that week is current.',
+      'Tap a cell: empty → yellow (free) → red (definitely can’t) → empty again.',
   },
   days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
   home: {

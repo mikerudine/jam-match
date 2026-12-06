@@ -16,8 +16,10 @@ import type { AvailabilityDateOverrideMode } from '@/types'
 
 export interface AvailabilityEditorProps {
   selected: Set<string>
+  blocked: Set<string>
   overrides: DateOverrideMap
   onSelectedChange: (next: Set<string>) => void
+  onBlockedChange: (next: Set<string>) => void
   onOverridesChange: (next: DateOverrideMap) => void
   /** Start with calendar/hours expanded (jam edit flow). */
   defaultOpen?: boolean
@@ -26,8 +28,10 @@ export interface AvailabilityEditorProps {
 
 export function AvailabilityEditor({
   selected,
+  blocked,
   overrides,
   onSelectedChange,
+  onBlockedChange,
   onOverridesChange,
   defaultOpen = false,
   compact = false,
@@ -56,6 +60,7 @@ export function AvailabilityEditor({
     (d) => d.inMonth && d.fullOverlapHours > 0,
   ).length
 
+  /** Cycle: empty → free (amber) → blocked (red) → empty. */
   function toggle(day: number, hour: number) {
     const weekDate = weekIso[day]
     if (weekDate && overrides.has(weekDate)) {
@@ -64,10 +69,19 @@ export function AvailabilityEditor({
       onOverridesChange(next)
     }
     const key = slotKey(day, hour)
-    const next = new Set(selected)
-    if (next.has(key)) next.delete(key)
-    else next.add(key)
-    onSelectedChange(next)
+    const nextFree = new Set(selected)
+    const nextBlocked = new Set(blocked)
+    if (nextFree.has(key)) {
+      nextFree.delete(key)
+      nextBlocked.add(key)
+    } else if (nextBlocked.has(key)) {
+      nextBlocked.delete(key)
+    } else {
+      nextFree.add(key)
+      nextBlocked.delete(key)
+    }
+    onSelectedChange(nextFree)
+    onBlockedChange(nextBlocked)
   }
 
   function toggleCalendarDay(isoDate: string, dow: number, inMonth: boolean) {
@@ -187,16 +201,25 @@ export function AvailabilityEditor({
 
       <CollapseSection
         title={t.availability.hoursTitle}
-        summary={t.availability.hoursSummary.replace(
-          '{n}',
-          String(displaySelected.size),
-        )}
+        summary={t.availability.hoursSummary
+          .replace('{n}', String(displaySelected.size))
+          .replace('{blocked}', String(blocked.size))}
         open={hoursOpen}
         onToggle={() => setHoursOpen((v) => !v)}
       >
         <p className="mb-2 text-[11px] text-mute">
           {t.availability.hoursWeekHint}
         </p>
+        <div className="mb-2 flex flex-wrap gap-3 text-[11px] text-mute">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-[2px] bg-amber/80" />
+            {t.availability.legendHourFree}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-[2px] bg-danger/80" />
+            {t.availability.legendHourBlocked}
+          </span>
+        </div>
         <div className="w-full min-w-0 rounded-xl border border-line/70 bg-panel-2/40 p-2">
           <div
             className="grid w-full gap-0.5"
@@ -230,17 +253,30 @@ export function AvailabilityEditor({
                   {String(hour).padStart(2, '0')}
                 </div>
                 {t.days.map((_, day) => {
-                  const on = displaySelected.has(slotKey(day, hour))
+                  const key = slotKey(day, hour)
+                  const on = displaySelected.has(key)
+                  const isBlocked = blocked.has(key) && !on
                   const weekMode = overrides.get(weekIso[day] ?? '')
                   return (
                     <button
                       key={`${day}-${hour}`}
                       type="button"
-                      aria-pressed={on}
+                      aria-pressed={on || isBlocked}
+                      aria-label={
+                        isBlocked
+                          ? t.availability.legendHourBlocked
+                          : on
+                            ? t.availability.legendHourFree
+                            : undefined
+                      }
                       onClick={() => toggle(day, hour)}
                       className={cn(
                         'h-6 rounded-[3px] text-[10px] transition active:scale-95 sm:h-7 sm:rounded-md',
-                        on ? 'slot-on' : 'slot-off',
+                        isBlocked
+                          ? 'slot-blocked'
+                          : on
+                            ? 'slot-on'
+                            : 'slot-off',
                         weekMode === 'full' &&
                           on &&
                           'ring-1 ring-inset ring-amber/40',
