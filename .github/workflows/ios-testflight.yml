@@ -414,12 +414,17 @@ jobs:
           APP_STORE_CONNECT_TEAM_ID: ${{ secrets.APP_STORE_CONNECT_TEAM_ID }}
           BUILD_NUMBER: ${{ steps.build_number.outputs.build_number }}
           PROFILE_UUID: ${{ steps.profile.outputs.profile_uuid }}
+          PROFILE_NAME: ${{ steps.profile.outputs.profile_name }}
         run: |
           set -euo pipefail
           ARCHIVE_PATH="${RUNNER_TEMP}/${SCHEME}.xcarchive"
           echo "ARCHIVE_PATH=${ARCHIVE_PATH}" >> "${GITHUB_ENV}"
+          # Show available Distribution identities (names only) for debugging.
+          security find-identity -v -p codesigning | sed 's/.*"\(.*\)"/\1/' || true
           # Capacitor: workspace + CocoaPods. Manual Distribution only —
           # no -allowProvisioningUpdates / Development certs.
+          # PROVISIONING_PROFILE_SPECIFIER by name; Podfile disables pod signing
+          # so the profile is not forced onto CocoaPods targets.
           xcodebuild \
             -workspace "${WORKSPACE_PATH}" \
             -scheme "${SCHEME}" \
@@ -430,6 +435,7 @@ jobs:
             CODE_SIGN_IDENTITY="Apple Distribution" \
             DEVELOPMENT_TEAM="${APP_STORE_CONNECT_TEAM_ID}" \
             PROVISIONING_PROFILE="${PROFILE_UUID}" \
+            PROVISIONING_PROFILE_SPECIFIER="${PROFILE_NAME}" \
             CURRENT_PROJECT_VERSION="${BUILD_NUMBER}" \
             MARKETING_VERSION="${MARKETING_VERSION}" \
             archive
