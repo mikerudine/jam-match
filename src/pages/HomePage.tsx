@@ -173,14 +173,14 @@ export function HomePage() {
         </Link>
       )}
 
-      <div className="flex gap-1 overflow-x-auto pb-1">
+      <div className="flex max-w-full flex-wrap gap-1">
         {tabs.map((item) => (
           <button
             key={item.id}
             type="button"
             onClick={() => setTab(item.id)}
             className={cn(
-              'shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors',
+              'rounded-full px-3 py-1.5 text-xs font-semibold transition-colors',
               tab === item.id
                 ? 'bg-teal text-ink'
                 : 'border border-line text-mute hover:text-cream',

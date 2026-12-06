@@ -33,6 +33,25 @@ function unwrapLocation(row: ProposalEmbed): LocationProposalRow | null {
   return { ...row, location: loc }
 }
 
+function rankLocations(rows: Location[], query: string): Location[] {
+  const q = query.trim().toLowerCase()
+  if (!q) return rows
+  const score = (loc: Location) => {
+    const name = loc.name.toLowerCase()
+    const address = loc.address.toLowerCase()
+    if (name.startsWith(q)) return 0
+    if (name.includes(q)) return 1
+    if (address.startsWith(q)) return 2
+    if (address.includes(q)) return 3
+    return 4
+  }
+  return [...rows].sort((a, b) => {
+    const d = score(a) - score(b)
+    if (d !== 0) return d
+    return a.name.localeCompare(b.name, 'uk')
+  })
+}
+
 export async function listLocations(query?: string): Promise<Location[]> {
   let q = getSupabase()
     .from('locations')
@@ -49,7 +68,8 @@ export async function listLocations(query?: string): Promise<Location[]> {
 
   const { data, error } = await q
   if (error) throw error
-  return (data ?? []) as Location[]
+  const rows = (data ?? []) as Location[]
+  return trimmed ? rankLocations(rows, trimmed) : rows
 }
 
 export async function createLocation(

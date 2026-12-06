@@ -12,6 +12,7 @@
       "accounts.google.com",
       "*.telegram.org",
       "oauth.telegram.org",
+      "photon.komoot.io",
       "mikerudine.github.io"
     ]
   },
@@ -27,8 +28,9 @@
     }
   },
   "ios": {
-    "contentInset": "automatic",
+    "contentInset": "never",
     "preferredContentMode": "mobile",
-    "backgroundColor": "#12151c"
+    "backgroundColor": "#12151c",
+    "scrollEnabled": false
   }
 }

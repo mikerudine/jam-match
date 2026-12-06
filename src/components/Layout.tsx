@@ -13,15 +13,15 @@ export function Layout() {
   ]
 
   return (
-    <div className="safe-pt mx-auto flex min-h-dvh max-w-lg flex-col px-4 pb-24">
-      <header className="mb-5 flex items-start justify-between gap-3 anim-rise">
-        <div>
+    <div className="safe-pt mx-auto flex min-h-full w-full min-w-0 max-w-lg flex-col overflow-x-hidden px-4 pb-24">
+      <header className="mb-5 flex shrink-0 items-start justify-between gap-3 anim-rise">
+        <div className="min-w-0">
           <p className="font-brand text-4xl leading-none text-cream">
             {t.brand}
           </p>
           <p className="mt-1 text-sm text-mute">{t.tagline}</p>
         </div>
-        <div className="flex rounded-full border border-line bg-panel/80 p-1 text-xs">
+        <div className="flex shrink-0 rounded-full border border-line bg-panel/80 p-1 text-xs">
           {(['uk', 'en'] as const).map((code) => (
             <button
               key={code}
@@ -40,12 +40,12 @@ export function Layout() {
         </div>
       </header>
 
-      <main className="flex-1 anim-rise-delay">
+      <main className="min-w-0 flex-1 anim-rise-delay">
         <Outlet />
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-line/80 bg-ink/90 backdrop-blur-md safe-pb">
-        <div className="mx-auto grid max-w-lg grid-cols-4 gap-1 px-2 pt-2">
+      <nav className="fixed inset-x-0 bottom-0 z-20 overflow-x-hidden border-t border-line/80 bg-ink/90 backdrop-blur-md safe-pb">
+        <div className="mx-auto grid w-full min-w-0 max-w-lg grid-cols-4 gap-1 px-2 pt-2">
           {links.map((link) => (
             <NavLink
               key={link.to}
@@ -53,7 +53,7 @@ export function Layout() {
               end={link.end}
               className={({ isActive }) =>
                 cn(
-                  'rounded-xl px-2 py-2 text-center text-xs font-medium transition',
+                  'min-w-0 truncate rounded-xl px-1 py-2 text-center text-xs font-medium transition sm:px-2',
                   isActive
                     ? 'bg-panel-2 text-amber'
                     : 'text-mute hover:text-cream',

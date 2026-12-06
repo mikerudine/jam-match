@@ -300,3 +300,52 @@ export function monthLabel(anchor: Date, locale: string): string {
     year: 'numeric',
   })
 }
+
+/**
+ * Longest contiguous full-overlap hour block on a calendar day → jam window.
+ * Uses local wall time (same as date inputs in edit/create jam).
+ */
+export function windowFromOverlapDay(
+  cells: OverlapCell[],
+  date: Date,
+  schedulerCount: number,
+): { window_start: string; window_end: string } | null {
+  if (schedulerCount < 2) return null
+  const dow = (date.getDay() + 6) % 7
+  const hours = cells
+    .filter((c) => c.day_of_week === dow && c.count >= schedulerCount)
+    .map((c) => c.hour)
+    .sort((a, b) => a - b)
+  if (hours.length === 0) return null
+
+  let bestStart = hours[0]!
+  let bestEnd = hours[0]!
+  let runStart = hours[0]!
+  let runEnd = hours[0]!
+  for (let i = 1; i < hours.length; i++) {
+    const h = hours[i]!
+    if (h === runEnd + 1) {
+      runEnd = h
+    } else {
+      if (runEnd - runStart >= bestEnd - bestStart) {
+        bestStart = runStart
+        bestEnd = runEnd
+      }
+      runStart = h
+      runEnd = h
+    }
+  }
+  if (runEnd - runStart >= bestEnd - bestStart) {
+    bestStart = runStart
+    bestEnd = runEnd
+  }
+
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
+  const startH = String(bestStart).padStart(2, '0')
+  const endH = String(bestEnd + 1).padStart(2, '0')
+  const window_start = new Date(`${y}-${m}-${d}T${startH}:00:00`).toISOString()
+  const window_end = new Date(`${y}-${m}-${d}T${endH}:00:00`).toISOString()
+  return { window_start, window_end }
+}

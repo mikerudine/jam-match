@@ -31,6 +31,9 @@ async function bootstrapNativeShell() {
     const { isNativeApp } = await import('@/lib/nativePlatform')
     if (!isNativeApp()) return
     const { StatusBar, Style } = await import('@capacitor/status-bar')
+    // Edge-to-edge WebView; CSS env(safe-area-inset-*) owns the notch padding.
+    // Avoids double insets from WKWebView contentInset + body scroll under notch.
+    await StatusBar.setOverlaysWebView({ overlay: true })
     await StatusBar.setStyle({ style: Style.Dark })
     await StatusBar.setBackgroundColor({ color: '#12151c' })
   } catch {

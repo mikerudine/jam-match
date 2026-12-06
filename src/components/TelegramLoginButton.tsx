@@ -79,7 +79,8 @@ export function TelegramLoginButton({
       script.async = true
       script.src = 'https://telegram.org/js/telegram-widget.js?22'
       script.setAttribute('data-telegram-login', telegramBotUsername)
-      script.setAttribute('data-size', 'large')
+      // medium fits narrow phone layouts; large often overflows past the card edge
+      script.setAttribute('data-size', 'medium')
       script.setAttribute('data-request-access', 'write')
       script.setAttribute('data-radius', '12')
       script.setAttribute('data-onauth', '__jamTgAuth(user)')
@@ -104,7 +105,7 @@ export function TelegramLoginButton({
 
   if (native && onNativeAuth) {
     return (
-      <div className="space-y-2 text-center">
+      <div className="w-full max-w-full space-y-2 text-center">
         <button
           type="button"
           disabled={nativeBusy}
@@ -114,35 +115,40 @@ export function TelegramLoginButton({
               setNativeBusy(false),
             )
           }}
-          className="mx-auto inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
+          className="inline-flex max-w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
           style={{ background: '#54a9eb' }}
         >
           <TelegramGlyph />
-          {nativeBusy ? t.auth.signingIn : t.auth.telegramButton}
+          <span className="truncate">
+            {nativeBusy ? t.auth.signingIn : t.auth.telegramButton}
+          </span>
         </button>
-        <p className="text-xs text-mute">{t.auth.telegramNativeHint}</p>
+        <p className="break-words text-xs text-mute">{t.auth.telegramNativeHint}</p>
       </div>
     )
   }
 
   if (!canEmbed) {
     return (
-      <div className="space-y-2 text-center">
+      <div className="w-full max-w-full space-y-2 text-center">
         <div
-          className="mx-auto inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white"
+          className="inline-flex max-w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white"
           style={{ background: '#54a9eb' }}
         >
           <TelegramGlyph />
-          {t.auth.telegramButton}
+          <span className="truncate">{t.auth.telegramButton}</span>
         </div>
-        <p className="text-xs text-mute">{t.auth.telegramDomainHint}</p>
+        <p className="break-words text-xs text-mute">{t.auth.telegramDomainHint}</p>
       </div>
     )
   }
 
   return (
-    <div className="text-center">
-      <div ref={containerRef} className="mx-auto inline-block min-h-10" />
+    <div className="w-full max-w-full overflow-hidden text-center">
+      <div
+        ref={containerRef}
+        className="tg-login-host mx-auto flex min-h-10 max-w-full justify-center overflow-hidden"
+      />
     </div>
   )
 }

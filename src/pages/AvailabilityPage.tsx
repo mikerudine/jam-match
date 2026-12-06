@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import {
   fetchAvailability,
+  fetchAvailabilityBlocked,
   fetchAvailabilityDateOverrides,
   replaceAvailability,
+  replaceAvailabilityBlocked,
   replaceAvailabilityDateOverrides,
 } from '@/api/availability'
 import { useAuth } from '@/auth/AuthContext'
@@ -20,6 +22,7 @@ export function AvailabilityPage() {
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [blocked, setBlocked] = useState<Set<string>>(new Set())
   const [overrides, setOverrides] = useState<DateOverrideMap>(new Map())
 
   useEffect(() => {
@@ -27,11 +30,15 @@ export function AvailabilityPage() {
     let cancelled = false
     Promise.all([
       fetchAvailability(session.user.id),
+      fetchAvailabilityBlocked(session.user.id),
       fetchAvailabilityDateOverrides(session.user.id),
     ])
-      .then(([slots, rows]) => {
+      .then(([slots, blockedSlots, rows]) => {
         if (cancelled) return
         setSelected(new Set(slots.map((s) => slotKey(s.day_of_week, s.hour))))
+        setBlocked(
+          new Set(blockedSlots.map((s) => slotKey(s.day_of_week, s.hour))),
+        )
         const map: DateOverrideMap = new Map()
         for (const row of rows) {
           map.set(row.on_date, row.mode)
@@ -56,11 +63,18 @@ export function AvailabilityPage() {
         const [day, hour] = key.split('-').map(Number)
         return { day_of_week: day, hour }
       })
+      const blockedSlots = [...blocked]
+        .filter((key) => !selected.has(key))
+        .map((key) => {
+          const [day, hour] = key.split('-').map(Number)
+          return { day_of_week: day, hour }
+        })
       const overrideRows = [...overrides.entries()].map(([on_date, mode]) => ({
         on_date,
         mode,
       }))
       await replaceAvailability(session.user.id, slots)
+      await replaceAvailabilityBlocked(session.user.id, blockedSlots)
       await replaceAvailabilityDateOverrides(session.user.id, overrideRows)
       setSaved(true)
     } catch (err) {
@@ -81,9 +95,14 @@ export function AvailabilityPage() {
 
       <AvailabilityEditor
         selected={selected}
+        blocked={blocked}
         overrides={overrides}
         onSelectedChange={(next) => {
           setSelected(next)
+          setSaved(false)
+        }}
+        onBlockedChange={(next) => {
+          setBlocked(next)
           setSaved(false)
         }}
         onOverridesChange={(next) => {
@@ -105,6 +124,7 @@ export function AvailabilityPage() {
           type="button"
           onClick={() => {
             setSelected(new Set())
+            setBlocked(new Set())
             setOverrides(new Map())
             setSaved(false)
           }}

@@ -66,6 +66,17 @@ export type AuthRedirectResult =
   | { kind: 'session' }
   | { kind: 'none' }
 
+/** PKCE codes are single-use; appUrlOpen and openSecureWindow may race on the same URL. */
+const consumedAuthCodes = new Set<string>()
+
+async function sessionIfPresent(): Promise<AuthRedirectResult> {
+  const supabase = getSupabase()
+  const {
+    data: { session },
+  } = await supabase.auth.getSession()
+  return session ? { kind: 'session' } : { kind: 'none' }
+}
+
 /**
  * Consume Supabase OAuth / magic-link redirect or Telegram bridge result.
  * Telegram is returned for the caller to sign-in or link; session is applied here.
@@ -87,8 +98,18 @@ export async function applyAuthRedirectUrl(
     url.searchParams.get('code') ??
     new URLSearchParams(url.hash.replace(/^#/, '')).get('code')
   if (code) {
+    if (consumedAuthCodes.has(code)) {
+      return sessionIfPresent()
+    }
+    consumedAuthCodes.add(code)
     const { error } = await supabase.auth.exchangeCodeForSession(code)
-    if (error) throw error
+    if (error) {
+      // Sibling listener may have already exchanged this code.
+      const existing = await sessionIfPresent()
+      if (existing.kind === 'session') return existing
+      consumedAuthCodes.delete(code)
+      throw error
+    }
     return { kind: 'session' }
   }
 

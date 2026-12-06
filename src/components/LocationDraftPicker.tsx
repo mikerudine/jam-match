@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { listLocations } from '@/api/locations'
+import { LocationHintList } from '@/components/LocationHintList'
 import { useLocale } from '@/i18n/LocaleContext'
 import {
   MAX_LOCATIONS_PER_USER,
@@ -234,6 +235,22 @@ export function LocationDraftPicker({
                 placeholder={t.locations.addressPlaceholder}
                 className="w-full rounded-xl border border-line bg-ink px-3 py-2 text-sm text-cream"
                 disabled={disabled}
+              />
+              <LocationHintList
+                query={
+                  form.name.trim().length >= form.address.trim().length
+                    ? form.name
+                    : form.address
+                }
+                disabled={disabled}
+                onPick={(hint) =>
+                  setForm({
+                    ...form,
+                    name: hint.name,
+                    address: hint.address,
+                    url: hint.url,
+                  })
+                }
               />
               <input
                 value={form.url}

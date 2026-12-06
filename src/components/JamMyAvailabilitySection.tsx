@@ -26,26 +26,31 @@ export function JamMyAvailabilitySection({
   const [editing, setEditing] = useState(false)
   const [customized, setCustomized] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [blocked, setBlocked] = useState<Set<string>>(new Set())
   const [overrides, setOverrides] = useState<DateOverrideMap>(new Map())
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  function applyBundle(bundle: Awaited<ReturnType<typeof fetchJamAvailability>>) {
+    setCustomized(bundle.customized)
+    setSelected(new Set(bundle.slots.map((s) => slotKey(s.day_of_week, s.hour))))
+    setBlocked(
+      new Set(bundle.blocked.map((s) => slotKey(s.day_of_week, s.hour))),
+    )
+    const map: DateOverrideMap = new Map()
+    for (const row of bundle.overrides) {
+      map.set(row.on_date, row.mode)
+    }
+    setOverrides(map)
+    setSaved(false)
+  }
+
   async function load() {
     setLoading(true)
     setError(null)
     try {
-      const bundle = await fetchJamAvailability(jamId, userId)
-      setCustomized(bundle.customized)
-      setSelected(
-        new Set(bundle.slots.map((s) => slotKey(s.day_of_week, s.hour))),
-      )
-      const map: DateOverrideMap = new Map()
-      for (const row of bundle.overrides) {
-        map.set(row.on_date, row.mode)
-      }
-      setOverrides(map)
-      setSaved(false)
+      applyBundle(await fetchJamAvailability(jamId, userId))
     } catch (err) {
       setError(err instanceof Error ? err.message : t.common.error)
     } finally {
@@ -61,16 +66,7 @@ export function JamMyAvailabilitySection({
       try {
         const bundle = await fetchJamAvailability(jamId, userId)
         if (cancelled) return
-        setCustomized(bundle.customized)
-        setSelected(
-          new Set(bundle.slots.map((s) => slotKey(s.day_of_week, s.hour))),
-        )
-        const map: DateOverrideMap = new Map()
-        for (const row of bundle.overrides) {
-          map.set(row.on_date, row.mode)
-        }
-        setOverrides(map)
-        setSaved(false)
+        applyBundle(bundle)
       } catch (err) {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : t.common.error)
@@ -92,11 +88,23 @@ export function JamMyAvailabilitySection({
         const [day, hour] = key.split('-').map(Number)
         return { day_of_week: day, hour }
       })
+      const blockedSlots = [...blocked]
+        .filter((key) => !selected.has(key))
+        .map((key) => {
+          const [day, hour] = key.split('-').map(Number)
+          return { day_of_week: day, hour }
+        })
       const overrideRows = [...overrides.entries()].map(([on_date, mode]) => ({
         on_date,
         mode,
       }))
-      await replaceJamAvailability(jamId, userId, slots, overrideRows)
+      await replaceJamAvailability(
+        jamId,
+        userId,
+        slots,
+        overrideRows,
+        blockedSlots,
+      )
       setCustomized(true)
       setSaved(true)
       setEditing(false)
@@ -162,9 +170,14 @@ export function JamMyAvailabilitySection({
         <>
           <AvailabilityEditor
             selected={selected}
+            blocked={blocked}
             overrides={overrides}
             onSelectedChange={(next) => {
               setSelected(next)
+              setSaved(false)
+            }}
+            onBlockedChange={(next) => {
+              setBlocked(next)
               setSaved(false)
             }}
             onOverridesChange={(next) => {
