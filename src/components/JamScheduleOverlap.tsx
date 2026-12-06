@@ -12,6 +12,7 @@ import {
   monthLabel,
   participantColorById,
   stripedCellBackground,
+  windowFromOverlapDay,
   type JamScheduleOverlap,
 } from '@/lib/scheduleOverlap'
 import { cn, slotKey } from '@/lib/utils'
@@ -20,12 +21,22 @@ export interface JamScheduleOverlapProps {
   data: JamScheduleOverlap
   windowStart?: string | null
   windowEnd?: string | null
+  /** Organizer can tap a teal day to lock a concrete jam window. */
+  canPickWindow?: boolean
+  pickBusy?: boolean
+  onPickWindow?: (window: {
+    window_start: string
+    window_end: string
+  }) => void | Promise<void>
 }
 
 export function JamScheduleOverlapSection({
   data,
   windowStart,
   windowEnd,
+  canPickWindow = false,
+  pickBusy = false,
+  onPickWindow,
 }: JamScheduleOverlapProps) {
   const { t, locale } = useLocale()
   const [calendarOpen, setCalendarOpen] = useState(false)
@@ -74,11 +85,26 @@ export function JamScheduleOverlapSection({
   const bestPartialCells = data.cells.filter((c) => c.count >= 2).length
   const activeDays = fullByDow.filter((n) => n > 0).length
 
+  function pickDay(day: (typeof calendar)[number]) {
+    if (!canPickWindow || !onPickWindow || pickBusy) return
+    if (!day.inMonth || day.fullOverlapHours <= 0) return
+    const window = windowFromOverlapDay(
+      data.cells,
+      day.date,
+      schedulerCount,
+    )
+    if (!window) return
+    void onPickWindow(window)
+  }
+
   return (
     <section className="space-y-3 rounded-2xl border border-line bg-panel/90 p-4 anim-rise">
       <div>
         <h2 className="font-display text-lg">{t.schedule.title}</h2>
         <p className="mt-1 text-sm text-mute">{t.schedule.hint}</p>
+        {canPickWindow ? (
+          <p className="mt-1 text-sm text-amber">{t.schedule.pickDayHint}</p>
+        ) : null}
       </div>
 
       <ul className="flex flex-wrap gap-2">
@@ -172,35 +198,58 @@ export function JamScheduleOverlapSection({
               {d}
             </div>
           ))}
-          {calendar.map((day) => (
-            <div
-              key={day.key}
-              className={cn(
-                'flex aspect-square flex-col items-center justify-center rounded-md text-xs',
-                !day.inMonth && 'opacity-25',
-                day.isJamWindow && 'ring-2 ring-amber',
-                day.isToday && 'font-semibold text-teal',
-                day.fullOverlapHours > 0
-                  ? 'bg-teal/25 text-cream'
-                  : 'bg-ink/30 text-mute',
-              )}
-              title={
-                day.fullOverlapHours > 0
-                  ? t.schedule.dayOverlapTitle.replace(
-                      '{n}',
-                      String(day.fullOverlapHours),
-                    )
-                  : undefined
-              }
-            >
-              {day.dayOfMonth}
-              {day.fullOverlapHours > 0 ? (
-                <span className="text-[9px] tabular-nums text-teal">
-                  {day.fullOverlapHours}h
-                </span>
-              ) : null}
-            </div>
-          ))}
+          {calendar.map((day) => {
+            const pickable =
+              canPickWindow &&
+              day.inMonth &&
+              day.fullOverlapHours > 0 &&
+              Boolean(onPickWindow)
+            const className = cn(
+              'flex aspect-square flex-col items-center justify-center rounded-md text-xs',
+              !day.inMonth && 'opacity-25',
+              day.isJamWindow && 'ring-2 ring-amber',
+              day.isToday && 'font-semibold text-teal',
+              day.fullOverlapHours > 0
+                ? 'bg-teal/25 text-cream'
+                : 'bg-ink/30 text-mute',
+              pickable && 'cursor-pointer hover:ring-2 hover:ring-teal/70',
+              pickBusy && pickable && 'opacity-60',
+            )
+            const title =
+              day.fullOverlapHours > 0
+                ? t.schedule.dayOverlapTitle.replace(
+                    '{n}',
+                    String(day.fullOverlapHours),
+                  )
+                : undefined
+            const body = (
+              <>
+                {day.dayOfMonth}
+                {day.fullOverlapHours > 0 ? (
+                  <span className="text-[9px] tabular-nums text-teal">
+                    {day.fullOverlapHours}h
+                  </span>
+                ) : null}
+              </>
+            )
+            return pickable ? (
+              <button
+                key={day.key}
+                type="button"
+                disabled={pickBusy}
+                onClick={() => pickDay(day)}
+                className={className}
+                title={title}
+                aria-label={t.jam.applyPickedDay}
+              >
+                {body}
+              </button>
+            ) : (
+              <div key={day.key} className={className} title={title}>
+                {body}
+              </div>
+            )
+          })}
         </div>
         <p className="mt-2 text-[11px] text-mute">{t.schedule.calendarHint}</p>
       </CollapseSection>

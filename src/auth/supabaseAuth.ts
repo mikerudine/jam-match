@@ -232,7 +232,11 @@ export function createSupabaseAuthAdapter(): AuthAdapter {
         const redirected = await openNativeAuthSession(data.url)
         const result = await applyAuthRedirectUrl(redirected)
         if (result.kind !== 'session') {
-          throw new Error('oauth_native_no_session')
+          // Race with App.appUrlOpen may have already applied the session.
+          const {
+            data: { session },
+          } = await supabase.auth.getSession()
+          if (!session) throw new Error('oauth_native_no_session')
         }
         const {
           data: { user },
@@ -263,7 +267,10 @@ export function createSupabaseAuthAdapter(): AuthAdapter {
         const redirected = await openNativeAuthSession(data.url)
         const result = await applyAuthRedirectUrl(redirected)
         if (result.kind !== 'session') {
-          throw new Error('oauth_native_no_session')
+          const {
+            data: { session },
+          } = await supabase.auth.getSession()
+          if (!session) throw new Error('oauth_native_no_session')
         }
         return
       }

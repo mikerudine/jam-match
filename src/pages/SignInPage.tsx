@@ -135,13 +135,13 @@ export function SignInPage() {
   }
 
   return (
-    <div className="safe-pt mx-auto flex min-h-dvh max-w-lg flex-col justify-center px-5 pb-10">
+    <div className="safe-pt mx-auto flex min-h-dvh w-full min-w-0 max-w-lg flex-col justify-center overflow-x-hidden px-5 pb-10">
       <div className="anim-rise">
         <p className="font-brand text-5xl leading-none text-cream">{t.brand}</p>
         <p className="mt-2 text-mute">{t.tagline}</p>
       </div>
 
-      <div className="mt-8 space-y-4 rounded-2xl border border-line bg-panel/90 p-5 anim-rise-delay">
+      <div className="mt-8 min-w-0 space-y-4 overflow-x-hidden rounded-2xl border border-line bg-panel/90 p-5 anim-rise-delay">
         <h1 className="font-display text-2xl">{t.auth.title}</h1>
         <p className="text-sm text-mute">{t.auth.multiHint}</p>
 
@@ -265,7 +265,13 @@ export function SignInPage() {
         {miniAppTrying ? (
           <p className="text-sm text-teal">{t.auth.telegramMiniApp}</p>
         ) : (
-          <div className={busy ? 'pointer-events-none opacity-60' : undefined}>
+          <div
+            className={
+              busy
+                ? 'max-w-full overflow-hidden pointer-events-none opacity-60'
+                : 'max-w-full overflow-hidden'
+            }
+          >
             <TelegramLoginButton
               onAuth={onTelegramWidget}
               onNativeAuth={onTelegramNative}

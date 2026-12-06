@@ -18,7 +18,6 @@ import {
 import { buildFriendTelegramLink } from '@/lib/telegramDeepLink'
 import { copyTextToClipboard, shareJamLink } from '@/lib/telegramShare'
 import {
-  AREA_OPTIONS,
   GENRE_OPTIONS,
   INSTRUMENTS,
   LEVELS,
@@ -47,8 +46,6 @@ export function ProfilePage() {
   const [instruments, setInstruments] = useState<string[]>([])
   const [genres, setGenres] = useState<string[]>([])
   const [level, setLevel] = useState<Level>('intermediate')
-  const [areas, setAreas] = useState<string[]>([])
-  const [demoUrl, setDemoUrl] = useState('')
   const [reliability, setReliability] = useState({ score: 1, count: 0 })
   const [friends, setFriends] = useState<Profile[]>([])
   const [friendsBusy, setFriendsBusy] = useState(false)
@@ -237,18 +234,30 @@ export function ProfilePage() {
     setLinkMessage(null)
     try {
       await auth.linkOAuthIdentity('google', authRedirectTo(window, 'profile'))
-      setLinkBusy(false)
+      const providers = await auth.listLinkedProviders().catch(() => [] as string[])
+      setGoogleLinked(providers.includes('google'))
+      if (providers.includes('google')) {
+        setLinkMessage(t.profile.googleConnected)
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : t.common.error
       if (msg.includes('canceled') || msg.includes('CANCELED')) {
-        setLinkBusy(false)
         return
       }
       if (/manual.?link|not.?enabled|disabled/i.test(msg)) {
         setError(t.auth.manualLinkDisabled)
+      } else if (msg.includes('oauth_native_no_session')) {
+        const providers = await auth.listLinkedProviders().catch(() => [] as string[])
+        if (providers.includes('google')) {
+          setGoogleLinked(true)
+          setLinkMessage(t.profile.googleConnected)
+          return
+        }
+        setError(msg)
       } else {
         setError(msg)
       }
+    } finally {
       setLinkBusy(false)
     }
   }
@@ -271,8 +280,6 @@ export function ProfilePage() {
     setInstruments(p.instruments)
     setGenres(p.genres)
     setLevel(p.level)
-    setAreas(p.preferred_areas)
-    setDemoUrl(p.demo_url ?? '')
     setReliability({ score: p.reliability_score, count: p.reliability_count })
     if (p.locale === 'uk' || p.locale === 'en') setLocale(p.locale)
   }
@@ -291,8 +298,6 @@ export function ProfilePage() {
         instruments: instruments as Instrument[],
         genres,
         level,
-        preferred_areas: areas,
-        demo_url: demoUrl.trim() || null,
         locale,
       })
       applyProfile(p)
@@ -307,9 +312,9 @@ export function ProfilePage() {
   if (loading) return <Loading />
 
   return (
-    <div className="space-y-5 pb-4">
-      <div className="flex items-center justify-between">
-        <h1 className="font-display text-2xl">{t.profile.title}</h1>
+    <div className="w-full min-w-0 max-w-full space-y-5 overflow-x-hidden pb-4">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="min-w-0 font-display text-2xl">{t.profile.title}</h1>
         <button
           type="button"
           onClick={() => auth?.signOut()}
@@ -325,10 +330,12 @@ export function ProfilePage() {
         </p>
       ) : null}
 
-      <section className="space-y-3 rounded-2xl border border-line bg-panel/80 p-4">
-        <div>
+      <section className="min-w-0 space-y-3 overflow-x-hidden rounded-2xl border border-line bg-panel/80 p-4">
+        <div className="min-w-0">
           <h2 className="font-display text-lg">{t.profile.linkedAccounts}</h2>
-          <p className="mt-1 text-xs text-mute">{t.profile.linkedAccountsHint}</p>
+          <p className="mt-1 break-words text-xs text-mute">
+            {t.profile.linkedAccountsHint}
+          </p>
         </div>
 
         {telegramPhoto && (
@@ -369,7 +376,9 @@ export function ProfilePage() {
             ) : (
               <div
                 className={
-                  linkBusy ? 'pointer-events-none opacity-60' : undefined
+                  linkBusy
+                    ? 'max-w-full overflow-hidden pointer-events-none opacity-60'
+                    : 'max-w-full overflow-hidden'
                 }
               >
                 <TelegramLoginButton
@@ -408,10 +417,10 @@ export function ProfilePage() {
         )}
       </section>
 
-      <section className="space-y-3 rounded-2xl border border-line bg-panel/80 p-4">
-        <div>
+      <section className="min-w-0 space-y-3 overflow-x-hidden rounded-2xl border border-line bg-panel/80 p-4">
+        <div className="min-w-0">
           <h2 className="font-display text-lg">{t.friends.title}</h2>
-          <p className="mt-1 text-xs text-mute">{t.friends.hint}</p>
+          <p className="mt-1 break-words text-xs text-mute">{t.friends.hint}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
@@ -500,24 +509,6 @@ export function ProfilePage() {
         />
       </Field>
 
-      <Field label={t.profile.areas}>
-        <ChipSelect
-          options={AREA_OPTIONS.map((a) => ({ value: a, label: a }))}
-          value={areas}
-          onChange={setAreas}
-        />
-      </Field>
-
-      <Field label={t.profile.demo}>
-        <input
-          type="url"
-          value={demoUrl}
-          onChange={(e) => setDemoUrl(e.target.value)}
-          placeholder="https://"
-          className="field"
-        />
-      </Field>
-
       <p className="text-sm text-mute">
         {t.profile.reliability}:{' '}
         <span className="text-teal">
@@ -582,7 +573,11 @@ export function ProfilePage() {
       <style>{`
         .field {
           margin-top: 0.4rem;
+          box-sizing: border-box;
+          display: block;
           width: 100%;
+          max-width: 100%;
+          min-width: 0;
           border-radius: 0.75rem;
           border: 1px solid var(--color-line);
           background: var(--color-ink);

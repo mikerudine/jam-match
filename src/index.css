@@ -23,22 +23,86 @@
     box-sizing: border-box;
   }
 
+  html {
+    height: 100%;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+    overflow-x: clip;
+    background-color: #12151c;
+  }
+
   html,
-  body,
-  #root {
-    min-height: 100%;
+  body {
+    /* Kill iOS rubber-band that slides the page under the notch / home indicator. */
+    overscroll-behavior: none;
   }
 
   body {
     margin: 0;
+    height: 100%;
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
     font-family: var(--font-sans);
     color: var(--color-cream);
+    background-color: #12151c;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /*
+   * Fixed backdrop instead of background-attachment: fixed — WKWebView/iOS
+   * remaps "fixed" backgrounds while scrolling and the wash crawls under the
+   * Dynamic Island / status bar.
+   */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
     background:
       radial-gradient(1200px 600px at 10% -10%, rgba(240, 163, 94, 0.16), transparent 55%),
       radial-gradient(900px 500px at 100% 0%, rgba(62, 207, 178, 0.1), transparent 50%),
       linear-gradient(165deg, #12151c 0%, #0e1117 45%, #151922 100%);
-    background-attachment: fixed;
-    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Solid cap under Dynamic Island so overscroll never flashes moving wash. */
+  body::after {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: env(safe-area-inset-top, 0px);
+    z-index: 40;
+    pointer-events: none;
+    background-color: #12151c;
+  }
+
+  #root {
+    height: 100%;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+    overflow-x: clip;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    /* none (not contain): WKWebView still rubber-bands under the notch with contain. */
+    overscroll-behavior-x: none;
+    overscroll-behavior-y: none;
+  }
+
+  img,
+  video,
+  canvas,
+  svg {
+    max-width: 100%;
+  }
+
+  /* Telegram Login Widget iframe is a frequent horizontal-overflow offender. */
+  iframe {
+    max-width: 100% !important;
   }
 
   button,
@@ -46,6 +110,7 @@
   select,
   textarea {
     font: inherit;
+    max-width: 100%;
   }
 
   a {
@@ -115,4 +180,8 @@
 
 .slot-off:hover {
   background: rgba(42, 49, 64, 0.95);
+}
+
+.tg-login-host iframe {
+  max-width: 100% !important;
 }

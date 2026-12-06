@@ -15,7 +15,7 @@ export function SetupScreen() {
         <p className="mt-4 rounded-xl bg-panel-2 px-3 py-3 font-mono text-xs text-teal">
           {t.setup.hint}
         </p>
-        <pre className="mt-4 overflow-x-auto rounded-xl border border-line bg-ink px-3 py-3 text-xs text-mute">
+        <pre className="mt-4 overflow-x-hidden whitespace-pre-wrap break-all rounded-xl border border-line bg-ink px-3 py-3 text-xs text-mute">
 {`VITE_SUPABASE_URL=https://maqdxmetyzpyupivyecz.supabase.co
 VITE_SUPABASE_ANON_KEY=...
 # schema jam must be in Exposed schemas`}

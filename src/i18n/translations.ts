@@ -54,7 +54,8 @@ const uk = {
     telegramNativeBridgeHint:
       'Увійдіть через Telegram — після цього повернемо вас у додаток.',
     telegramLinkFailed: 'Не вдалося підключити Telegram',
-    telegramAlreadyLinked: 'Цей Telegram уже прив’язано до іншого акаунта.',
+    telegramAlreadyLinked:
+      'Цей Telegram уже прив’язано до іншого акаунта. Увійдіть через Telegram, потім підключіть Google у профілі.',
     manualLinkDisabled:
       'У Supabase вимкнено Manual Linking (Authentication → Providers / Settings). Увімкніть і спробуйте знову.',
     devEmail: 'Dev: email (seed)',
@@ -143,6 +144,8 @@ const uk = {
     calendarTitle: 'Календар',
     calendarSummary: '{days} дн. з перетином · {hours} спільних год',
     calendarHint: 'Дні з бірюзою мають години, коли вільні всі учасники (за їх тижневим графіком).',
+    pickDayHint: 'Натисніть бірюзовий день, щоб зафіксувати спільний слот у графіку джему.',
+    pickDayBusy: 'Ставимо дату…',
     hoursTitle: 'Години',
     hoursHint: 'Колір учасника в клітинці = вільний у цю годину. Кілька кольорів — усі вони збіглися.',
     dayOverlapTitle: '{n} год спільного вікна в цей день тижня',
@@ -167,7 +170,10 @@ const uk = {
       'Без дати джем лишається ідеєю — для автопідбору потрібен час',
     matchingNeedsDate:
       'Автопідбір запрошує людей лише після дати. Вкажіть час у редагуванні або візьміть слот за розкладами.',
+    matchingPickFromCalendar:
+      'У джемі більше двох учасників — оберіть день у календарі розкладу (не найближчий автоматично), щоб зафіксувати слот.',
     applySuggestedMatch: 'Поставити запропонований час і підібрати',
+    applyPickedDay: 'Поставити цей день і підібрати',
     notifySkipped:
       'Запит збережено, але Telegram-повідомлення не надіслано. Перевірте, що бот може писати і є доступ на повідомлення.',
     lineupOptional: 'Можна створити без відкритих місць — лише ви',
@@ -305,6 +311,8 @@ const uk = {
     createNew: 'Створити нову',
     searchPlaceholder: 'Пошук за назвою або адресою',
     catalogEmpty: 'Нічого не знайдено — створіть нову.',
+    hintsTitle: 'Підказки',
+    hintsEmpty: 'Немає підказок — введіть більше тексту.',
     namePlaceholder: 'Назва *',
     addressPlaceholder: 'Адреса *',
     urlPlaceholder: 'Посилання (карти / сайт) *',
@@ -421,7 +429,8 @@ const en = {
     telegramNativeBridgeHint:
       'Sign in with Telegram — then we return you to the app.',
     telegramLinkFailed: 'Could not link Telegram',
-    telegramAlreadyLinked: 'This Telegram account is already linked elsewhere.',
+    telegramAlreadyLinked:
+      'This Telegram is already linked to another account. Sign in with Telegram, then link Google in Profile.',
     manualLinkDisabled:
       'Manual Linking is off in Supabase (Authentication settings). Enable it and try again.',
     devEmail: 'Dev: email (seed)',
@@ -509,6 +518,8 @@ const en = {
     calendarTitle: 'Calendar',
     calendarSummary: '{days} overlap days · {hours} shared hours',
     calendarHint: 'Teal days have hours when every participant is free (from their weekly grid).',
+    pickDayHint: 'Tap a teal day to lock that shared slot on the jam schedule.',
+    pickDayBusy: 'Setting date…',
     hoursTitle: 'Hours',
     hoursHint: 'A person’s color in a cell means they are free that hour. Multiple stripes = they overlap.',
     dayOverlapTitle: '{n}h of shared window on this weekday',
@@ -533,7 +544,10 @@ const en = {
       'Without a date this stays an idea — auto-matching needs a time window',
     matchingNeedsDate:
       'Auto-matching invites people only after a date is set. Pick a time in edit, or use the schedule suggestion.',
+    matchingPickFromCalendar:
+      'This jam has more than two people — pick a day on the schedule calendar (not the nearest auto-suggestion) to lock the slot.',
     applySuggestedMatch: 'Set suggested time and match',
+    applyPickedDay: 'Set this day and match',
     notifySkipped:
       'Saved, but the Telegram message was not sent. Check that the bot can message them and write access is granted.',
     lineupOptional: 'You can create with no open seats — just you',
@@ -671,6 +685,8 @@ const en = {
     createNew: 'Create new',
     searchPlaceholder: 'Search by name or address',
     catalogEmpty: 'Nothing found — create a new one.',
+    hintsTitle: 'Suggestions',
+    hintsEmpty: 'No suggestions — type a bit more.',
     namePlaceholder: 'Name *',
     addressPlaceholder: 'Address *',
     urlPlaceholder: 'Link (maps / site) *',

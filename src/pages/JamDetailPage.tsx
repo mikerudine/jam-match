@@ -512,7 +512,16 @@ export function JamDetailPage() {
       (jam.audience ?? 'open') !== 'invite' ? (
         <section className="rounded-2xl border border-amber/40 bg-amber/10 p-4">
           <p className="text-sm text-cream">{t.jam.matchingNeedsDate}</p>
-          {suggestedWhen?.window_start && suggestedWhen.window_end ? (
+          {(suggestedWhen?.participant_count ?? 0) > 2 ? (
+            <p className="mt-2 text-sm text-amber">
+              {t.jam.matchingPickFromCalendar}
+            </p>
+          ) : null}
+          {suggestedWhen?.window_start &&
+          suggestedWhen.window_end &&
+          ((suggestedWhen.participant_count ?? 0) <= 2 ||
+            (suggestedWhen.match_count ?? 0) >=
+              (suggestedWhen.participant_count ?? 0)) ? (
             <button
               type="button"
               disabled={applySuggestedBusy}
@@ -598,6 +607,30 @@ export function JamDetailPage() {
           data={scheduleOverlap}
           windowStart={jam.window_start}
           windowEnd={jam.window_end}
+          canPickWindow={
+            isInitiator &&
+            jam.status === 'matching' &&
+            !jam.window_start &&
+            (jam.audience ?? 'open') !== 'invite'
+          }
+          pickBusy={applySuggestedBusy}
+          onPickWindow={async (window) => {
+            if (!jamId) return
+            setApplySuggestedBusy(true)
+            setError(null)
+            try {
+              await applyJamWindowAndMatch({
+                jam_id: jamId,
+                window_start: window.window_start,
+                window_end: window.window_end,
+              })
+              await refreshDetail()
+            } catch (err) {
+              setError(err instanceof Error ? err.message : t.common.error)
+            } finally {
+              setApplySuggestedBusy(false)
+            }
+          }}
         />
       ) : null}
 
@@ -633,16 +666,6 @@ export function JamDetailPage() {
                     </p>
                   )}
                 </div>
-                {member?.profile.demo_url && (
-                  <a
-                    href={member.profile.demo_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-xs text-teal"
-                  >
-                    demo
-                  </a>
-                )}
               </li>
             )
           })}

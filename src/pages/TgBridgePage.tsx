@@ -25,10 +25,14 @@ export function TgBridgePage() {
   }
 
   return (
-    <div className="safe-pt mx-auto flex min-h-dvh max-w-lg flex-col items-center justify-center gap-4 px-5 pb-10 text-center">
+    <div className="safe-pt mx-auto flex min-h-dvh w-full min-w-0 max-w-lg flex-col items-center justify-center gap-4 overflow-x-hidden px-5 pb-10 text-center">
       <p className="font-brand text-4xl leading-none text-cream">{t.brand}</p>
-      <p className="text-sm text-mute">{t.auth.telegramNativeBridgeHint}</p>
-      <TelegramLoginButton onAuth={onAuth} lang={locale} />
+      <p className="break-words text-sm text-mute">
+        {t.auth.telegramNativeBridgeHint}
+      </p>
+      <div className="w-full max-w-full overflow-hidden">
+        <TelegramLoginButton onAuth={onAuth} lang={locale} />
+      </div>
     </div>
   )
 }

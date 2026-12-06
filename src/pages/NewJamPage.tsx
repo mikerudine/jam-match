@@ -53,7 +53,6 @@ export function NewJamPage() {
         setProfile(p)
         if (p?.instruments?.[0]) setCreatorRole(p.instruments[0])
         if (p?.genres?.length) setGenres(p.genres.slice(0, 3))
-        if (p?.preferred_areas?.[0]) setArea(p.preferred_areas[0])
       })
       .finally(() => setLoading(false))
   }, [session])

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { listLocations } from '@/api/locations'
+import { LocationHintList } from '@/components/LocationHintList'
 import { useLocale } from '@/i18n/LocaleContext'
 import {
   MAX_LOCATIONS_PER_USER,
@@ -406,6 +407,7 @@ export function LocationSection({
                 disabled={disabled}
                 t={t.locations}
                 required
+                showHints
               />
               <button
                 type="submit"
@@ -447,6 +449,7 @@ function LocationFields({
   disabled,
   t,
   required = false,
+  showHints = false,
 }: {
   value: FieldBag
   onChange: (next: FieldBag) => void
@@ -459,7 +462,12 @@ function LocationFields({
     commentPlaceholder: string
   }
   required?: boolean
+  showHints?: boolean
 }) {
+  const hintQuery = value.name.trim().length >= value.address.trim().length
+    ? value.name
+    : value.address
+
   return (
     <>
       <input
@@ -480,6 +488,20 @@ function LocationFields({
         placeholder={t.addressPlaceholder}
         disabled={disabled}
       />
+      {showHints ? (
+        <LocationHintList
+          query={hintQuery}
+          disabled={disabled}
+          onPick={(hint) =>
+            onChange({
+              ...value,
+              name: hint.name,
+              address: hint.address,
+              url: hint.url,
+            })
+          }
+        />
+      ) : null}
       <input
         value={value.url}
         onChange={(e) => onChange({ ...value, url: e.target.value })}
